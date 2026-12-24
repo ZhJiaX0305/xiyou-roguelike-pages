@@ -928,7 +928,8 @@
   canvas.addEventListener("mouseleave", function () { input.pointer = false; });
   // Touch directions are measured in CSS pixels, independent of camera and canvas scale.
   var stick = null, pad = $("movePad"), knob = $("moveKnob");
-  var stickRadius = 34, stickDeadZone = 3;
+  // The farthest reversal takes the floating radius plus the center dead zone.
+  var stickRadius = 18, stickDeadZone = 3;
   function placePad() {
     pad.style.transform = "translate(" + (stick.x-stick.left) + "px," + (stick.y-stick.top) + "px)";
   }
