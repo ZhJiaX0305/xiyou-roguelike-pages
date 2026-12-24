@@ -109,7 +109,7 @@
     return chapterPromise;
   }
   function decode(key, source = bank) {
-    const raw = atob(source[key]), data = new Uint8Array(raw.length);
+    const raw = atob(source[key].audio || source[key]), data = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
     return context.decodeAudioData(data.buffer);
   }
@@ -136,7 +136,7 @@
       next?.volume.gain.linearRampToValueAtTime(Math.sin(angle), time);
     }
     playing?.source.stop(now + duration);
-    next?.source.start(now);
+    next?.source.start(now, next.source.loopStart);
     playing = next;
   }
   function mix() {
@@ -158,7 +158,17 @@
       const source = context.createBufferSource(), volume = context.createGain();
       source.buffer = buffer;
       source.loop = true;
-      source.connect(volume).connect(score);
+      const track = pack[request.name];
+      if (track.duration) {
+        // The offline mini tool wraps each AAC loop with the adjacent audio
+        // on both sides. Skip encoder delay and keep exactly the original bars.
+        source.loopStart = track.start;
+        source.loopEnd = track.start + track.duration;
+        const trim = context.createGain();
+        trim.gain.value = track.gain;
+        source.connect(trim).connect(volume);
+      } else source.connect(volume);
+      volume.connect(score);
       transition({ scene: request, source, volume });
     } catch (error) {
       if (!current()) return;
