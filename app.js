@@ -44,6 +44,16 @@
     return "./assets/pixel/" + key + "-bg.webp";
   }
   function prepareScene(id) {
+    if (!tangSheet.src) tangSheet.src = "./assets/pixel/runtime/tang-walk-sheet.webp";
+    if (meta.wukong && !wukongImage.src) wukongImage.src = "./assets/pixel/runtime/sun-wukong.webp";
+    if (id === 1 && !ratImage.src) {
+      ratImage.src = "./assets/pixel/runtime/mountain-rat-demon.webp";
+      vajraImage.src = "./assets/pixel/runtime/mountain-sealing-vajra.webp";
+    }
+    if (id === 2 && !waterGhostImage.src) {
+      waterGhostImage.src = "./assets/pixel/runtime/water-ghost.webp";
+      waterBossImage.src = "./assets/pixel/runtime/water-warlord.webp";
+    }
     if (!landscapes[id]) {
       var tiles = tileScenes[id];
       var src = tiles && tiles.art ? "./assets/pixel/" + tiles.atlas + ".png" : landscapeURL(id);
@@ -62,14 +72,11 @@
     if (window.MobDirections) MobDirections.prepare(id);
     if (window.BossAnimation) window.BossAnimation.prepare(id,meta.companion);
   }
-  var waterGhostImage = new Image(); waterGhostImage.src = "./assets/pixel/runtime/water-ghost.webp";
+  var waterGhostImage = new Image(), waterBossImage = new Image();
+  var ratImage = new Image(), vajraImage = new Image();
+  var tangSheet = new Image(), wukongImage = new Image();
   var tangImage = new Image(); tangImage.src = "./assets/pixel/runtime/tang-sanzang.webp";
   var skillSheet = new Image(); skillSheet.src = "./assets/pixel/skill-icons-board.webp";
-  var tangSheet = new Image(); tangSheet.src = "./assets/pixel/runtime/tang-walk-sheet.webp";
-  var wukongImage = new Image(); wukongImage.src = "./assets/pixel/runtime/sun-wukong.webp";
-  var ratImage = new Image(); ratImage.src = "./assets/pixel/runtime/mountain-rat-demon.webp";
-  var waterBossImage = new Image(); waterBossImage.src = "./assets/pixel/runtime/water-warlord.webp";
-  var vajraImage = new Image(); vajraImage.src = "./assets/pixel/runtime/mountain-sealing-vajra.webp";
 
   var journeyNeedsFocus = true, journeyStops = [], journeyChapter = 0;
   var journeyRequest = null, journeyFade = null;
@@ -180,7 +187,8 @@
       node.style.left = id % 2 === 0 ? "3%" : "auto"; node.style.right = id % 2 === 0 ? "auto" : "3%";
     }
     $("heroTag").textContent=skyComplete()?"旃檀功德佛 · 十八关五重圆满":"除了佛法，贫僧还略懂一些拳脚";
-    trailMap(current); prepareScene(current);
+    trailMap(current);
+    if (!window.routeBoot) prepareScene(current);
     var scroll = $("journeyScroll");
     if (!scroll.clientHeight) return;
     var focus = journeyNeedsFocus ? current : journeyRequest?.chapter || journeyChapter || current;
@@ -655,6 +663,34 @@
     mote.style.cssText = "left:" + (spark*43%100) + "%;top:" + (spark*79%112) + "%;animation-delay:-" + spark*.71 + "s";
     $("embers").appendChild(mote);
   }
+  function loadLandmark(image) {
+    if (!image.hasAttribute("src")) image.src = image.dataset.src;
+  }
+  function firstViewImages() {
+    const scroll = $("journeyScroll");
+    const bounds = scroll.getBoundingClientRect();
+    const images = [tangImage, skillSheet];
+    for (const image of scroll.querySelectorAll(".chapter-landmark")) {
+      const rect = image.parentElement.getBoundingClientRect();
+      if (rect.bottom <= bounds.top || rect.top >= bounds.bottom) continue;
+      loadLandmark(image);
+      images.push(image);
+    }
+    return images;
+  }
+  function watchLandmarks() {
+    const scroll = $("journeyScroll");
+    const remaining = scroll.querySelectorAll(".chapter-landmark:not([src])");
+    if (!window.IntersectionObserver) return remaining.forEach(loadLandmark);
+    const observer = new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        loadLandmark(entry.target);
+        observer.unobserve(entry.target);
+      }
+    }, {root:scroll, rootMargin:"50% 0px"});
+    remaining.forEach(image => observer.observe(image));
+  }
   function journeyImage(chapter) {
     if (!journeyImages.has(chapter)) {
       const image = new Image();
@@ -674,21 +710,35 @@
     function load() {
       if (request !== journeyRequest || !$("journeyScroll").clientHeight) return;
       const image = journeyImage(chapter);
-      // Warm only the two neighbouring panoramas, not their battle assets.
       for (const id of journeyImages.keys()) {
         if (Math.abs(id - chapter) > 1) journeyImages.delete(id);
       }
-      if (chapter > 1) journeyImage(chapter - 1);
-      if (chapter < lastChapter) journeyImage(chapter + 1);
       function ready() {
         if (request !== journeyRequest || !image.naturalWidth) return;
         request.image = image;
         showJourneyScene(request);
+        if (window.routeBoot && journeyChapter === chapter) {
+          window.routeBoot.finish();
+          watchLandmarks();
+          globalThis.TangAudio?.prepare?.();
+        }
+        // Fetch neighbouring panoramas only after the focused scene is visible.
+        if (chapter > 1) journeyImage(chapter - 1);
+        if (chapter < lastChapter) journeyImage(chapter + 1);
       }
       function failed() {
+        if (request === journeyRequest) window.routeBoot?.fail();
         if (journeyImages.get(chapter) === image) journeyImages.delete(chapter);
       }
-      if (image.decode) image.decode().then(ready, failed);
+      if (window.routeBoot) {
+        const first = [image, ...firstViewImages()];
+        Promise.all(first.map(img => img.decode ? img.decode() : new Promise((resolve, reject) => {
+          if (img.complete) return img.naturalWidth ? resolve() : reject();
+          img.onload = resolve;
+          img.onerror = reject;
+        }))).then(ready, failed);
+      }
+      else if (image.decode) image.decode().then(ready, failed);
       else if (image.complete) ready();
       else { image.onload = ready; image.onerror = failed; }
     }
@@ -825,7 +875,7 @@
     renderTrial(Math.min(rank,maxRank(id)));
     $("hardTitle").textContent = chapterName(id);
     var img = $("chapter"+id+"Node").querySelector("img");
-    $("hardIsland").src = img.src;
+    $("hardIsland").src = img.src || img.dataset.src;
     $("hardIsland").className = img.className;
     $("hardPreview").showModal();
     $("hardPreview").scrollTop=0;
@@ -4142,7 +4192,8 @@
     $("resultCopy").textContent = win ? (newer ? newer.story : state.chapter === 3 ? "猪刚鬣收起九齿钉耙，拜入唐僧门下。猪八戒已解锁，可在首页选择助战护法。" : state.chapter === 2 ? "水府妖将败退，白龙现出真身，化作白龙马随唐僧西行。高老庄已开放。" : "唐僧揭下金字，悟空从山中一跃而出。悟空说：‘师父，您这拳脚比经文先到。’") : "别急着念经，先把气血和技能构筑再练一轮。";
     var landmark = $("chapter"+state.chapter+"Node");
     if (landmark.querySelector) {
-      $("resultArt").src = landmark.querySelector("img").src;
+      const icon = landmark.querySelector("img");
+      $("resultArt").src = icon.src || icon.dataset.src;
       $("resultArt").className = state.chapter >= 10 ? "isle-" + state.chapter : "";
     }
     if(state.chapter===1 && win && window.MountainArt){

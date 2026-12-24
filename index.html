@@ -1,14 +1,52 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" class="booting">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="theme-color" content="#241529">
   <title>西游：唐拳僧｜取经之路</title>
-  <link rel="stylesheet" href="./style.css?rev=f066616f523ae08e">
+  <link rel="preload" as="image" href="./assets/pixel/runtime/tang-sanzang.webp">
+  <link rel="stylesheet" href="./style.css?rev=3e0aeb48b761221e">
   <link rel="stylesheet" href="./chapter-hud.css?rev=7222efa3273567dd">
 </head>
 <body>
+  <div id="startup" role="status" aria-live="polite">
+    <div class="dawn" aria-hidden="true">
+      <img src="./assets/pixel/runtime/tang-sanzang.webp" alt="">
+    </div>
+    <strong>唐拳僧</strong>
+    <div class="road-meter" aria-hidden="true"></div>
+    <span id="startupText">正在展开西行图卷…</span>
+    <button type="button" class="ghost-btn" id="startupRetry" hidden>重新加载</button>
+  </div>
+  <script>
+    // Offer a way back even when the main script itself fails to download.
+    (() => {
+      const retry = document.getElementById("startupRetry");
+      retry.onclick = () => location.reload();
+      function message(text) {
+        document.getElementById("startupText").textContent = text;
+        retry.hidden = false;
+      }
+      const timer = setTimeout(() => message("加载较慢，请稍候或重试"), 15000);
+      window.routeBoot = {
+        fail() {
+          clearTimeout(timer);
+          message("加载失败，请检查网络后重试");
+        },
+        finish() {
+          clearTimeout(timer);
+          document.documentElement.classList.remove("booting");
+          const screen = document.getElementById("startup");
+          screen.inert = true;
+          if (screen.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+            screen.animate([{opacity:1},{opacity:0}], 230).finished.then(() => screen.remove());
+          } else screen.remove();
+          delete window.routeBoot;
+        }
+      };
+    })();
+  </script>
   <main class="app-shell">
     <section id="menu" class="screen menu-screen">
       <div class="journey-scenes" id="journeyScenes" aria-hidden="true"></div>
@@ -34,81 +72,81 @@
         <article id="chapter18Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter18Status" class="node-state"></span><h2><em>18</em>火焰山 · 三借芭蕉扇</h2>
             <p>生存 05:00，挑战铁扇公主、牛魔王</p><div class="node-actions"><button id="startChapter18Btn" class="primary-btn hidden">出发 · 火焰山</button><button id="hardChapter18Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-18" src="./assets/pixel/maps/volume5.webp" alt="火焰山关卡图标">
+          <img class="chapter-landmark isle-18" data-src="./assets/pixel/maps/volume5.webp" alt="火焰山关卡图标">
           <button class="relic hidden" id="relic18" aria-label="回看芭蕉扇叶的故事">芭蕉扇叶 ›</button>
         </article>
         <article id="chapter17Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter17Status" class="node-state"></span><h2><em>17</em>毒敌山 · 夜闯琵琶洞</h2>
             <p>生存 05:00，挑战蝎子精</p><div class="node-actions"><button id="startChapter17Btn" class="primary-btn hidden">出发 · 毒敌山</button><button id="hardChapter17Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-17" src="./assets/pixel/maps/volume5.webp" alt="毒敌山关卡图标">
+          <img class="chapter-landmark isle-17" data-src="./assets/pixel/maps/volume5.webp" alt="毒敌山关卡图标">
           <button class="relic hidden" id="relic17" aria-label="回看断弦玉拨的故事">断弦玉拨 ›</button>
         </article>
         <article id="chapter16Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter16Status" class="node-state"></span><h2><em>16</em>西梁女国 · 智取落胎泉</h2>
             <p>生存 05:00，挑战如意真仙</p><div class="node-actions"><button id="startChapter16Btn" class="primary-btn hidden">出发 · 西梁女国</button><button id="hardChapter16Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-16" src="./assets/pixel/maps/volume5.webp" alt="西梁女国关卡图标">
+          <img class="chapter-landmark isle-16" data-src="./assets/pixel/maps/volume5.webp" alt="西梁女国关卡图标">
           <button class="relic hidden" id="relic16" aria-label="回看西梁关牒的故事">西梁关牒 ›</button>
         </article>
         <article id="chapter15Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter15Status" class="node-state"></span><h2><em>15</em>金兜山 · 巧破金刚琢</h2>
             <p>生存 05:00，挑战青牛精</p><div class="node-actions"><button id="startChapter15Btn" class="primary-btn hidden">出发 · 金兜山</button><button id="hardChapter15Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-15" src="./assets/pixel/maps/volume4.webp" alt="金兜山关卡图标">
+          <img class="chapter-landmark isle-15" data-src="./assets/pixel/maps/volume4.webp" alt="金兜山关卡图标">
           <button class="relic hidden" id="relic15" aria-label="回看青牛鼻环的故事">青牛鼻环 ›</button>
         </article>
         <article id="chapter14Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter14Status" class="node-state"></span><h2><em>14</em>通天河 · 夜渡冰河</h2>
             <p>生存 05:00，挑战灵感大王</p><div class="node-actions"><button id="startChapter14Btn" class="primary-btn hidden">出发 · 通天河</button><button id="hardChapter14Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-14" src="./assets/pixel/maps/volume4.webp" alt="通天河关卡图标">
+          <img class="chapter-landmark isle-14" data-src="./assets/pixel/maps/volume4.webp" alt="通天河关卡图标">
           <button class="relic hidden" id="relic14" aria-label="回看鱼鳞灯的故事">鱼鳞灯 ›</button>
         </article>
         <article id="chapter13Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter13Status" class="node-state"></span><h2><em>13</em>车迟国 · 三仙斗法</h2>
             <p>生存 05:00，挑战三位国师</p><div class="node-actions"><button id="startChapter13Btn" class="primary-btn hidden">出发 · 车迟国</button><button id="hardChapter13Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-13" src="./assets/pixel/maps/volume4.webp" alt="车迟国关卡图标">
+          <img class="chapter-landmark isle-13" data-src="./assets/pixel/maps/volume4.webp" alt="车迟国关卡图标">
           <button class="relic hidden" id="relic13" aria-label="回看求雨令的故事">求雨令 ›</button>
         </article>
         <article id="chapter12Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter12Status" class="node-state"></span><h2><em>12</em>黑水河 · 逆浪行舟</h2>
             <p>生存 05:00，挑战鼍龙</p><div class="node-actions"><button id="startChapter12Btn" class="primary-btn hidden">出发 · 黑水河</button><button id="hardChapter12Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-12" src="./assets/pixel/maps/volume3.webp" alt="黑水河关卡图标">
+          <img class="chapter-landmark isle-12" data-src="./assets/pixel/maps/volume3.webp" alt="黑水河关卡图标">
           <button class="relic hidden" id="relic12" aria-label="回看渡口铜铃的故事">渡口铜铃 ›</button>
         </article>
         <article id="chapter11Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter11Status" class="node-state"></span><h2><em>11</em>火云洞 · 三昧真火</h2>
             <p>生存 05:00，挑战红孩儿</p><div class="node-actions"><button id="startChapter11Btn" class="primary-btn hidden">出发 · 火云洞</button><button id="hardChapter11Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-11" src="./assets/pixel/maps/volume3.webp" alt="火云洞关卡图标">
+          <img class="chapter-landmark isle-11" data-src="./assets/pixel/maps/volume3.webp" alt="火云洞关卡图标">
           <button class="relic hidden" id="relic11" aria-label="回看莲瓣灯的故事">莲瓣灯 ›</button>
         </article>
         <article id="chapter10Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter10Status" class="node-state"></span><h2><em>10</em>乌鸡国 · 井底王冠</h2>
             <p>生存 05:00，挑战青毛狮子</p><div class="node-actions"><button id="startChapter10Btn" class="primary-btn hidden">出发 · 乌鸡国</button><button id="hardChapter10Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark isle-10" src="./assets/pixel/maps/volume3.webp" alt="乌鸡国关卡图标">
+          <img class="chapter-landmark isle-10" data-src="./assets/pixel/maps/volume3.webp" alt="乌鸡国关卡图标">
           <button class="relic hidden" id="relic10" aria-label="回看半枚玉圭的故事">半枚玉圭 ›</button>
         </article>
         <article id="chapter9Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter9Status" class="node-state"></span><h2><em>09</em>平顶山 · 莲花洞斗法</h2>
             <p>生存 05:00，挑战金角、银角</p><div class="node-actions"><button id="startChapter9Btn" class="primary-btn hidden">出发 · 平顶山</button><button id="hardChapter9Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark" src="./assets/pixel/maps/lotus-map.webp" alt="平顶山关卡图标">
+          <img class="chapter-landmark" data-src="./assets/pixel/maps/lotus-map.webp" alt="平顶山关卡图标">
           <button class="relic hidden" id="relic9" aria-label="回看照影铜镜的故事">照影铜镜 ›</button>
         </article>
         <article id="chapter8Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter8Status" class="node-state"></span><h2><em>08</em>宝象国 · 月下奎星</h2>
             <p>生存 05:00，挑战黄袍怪</p><div class="node-actions"><button id="startChapter8Btn" class="primary-btn hidden">出发 · 宝象国</button><button id="hardChapter8Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark" src="./assets/pixel/maps/star-map.webp" alt="宝象国关卡图标">
+          <img class="chapter-landmark" data-src="./assets/pixel/maps/star-map.webp" alt="宝象国关卡图标">
           <button class="relic hidden" id="relic8" aria-label="回看奎星图的故事">奎星图 ›</button>
         </article>
         <article id="chapter7Node" class="journey-node locked-node hidden">
           <div class="node-copy"><span id="chapter7Status" class="node-state"></span><h2><em>07</em>白骨岭 · 三打白骨精</h2>
             <p>生存 05:00，挑战白骨夫人</p><div class="node-actions"><button id="startChapter7Btn" class="primary-btn hidden">出发 · 白骨岭</button><button id="hardChapter7Btn" class="hard-btn hidden">困难</button></div></div>
-          <img class="chapter-landmark" src="./assets/pixel/maps/bone-map.webp" alt="白骨岭关卡图标">
+          <img class="chapter-landmark" data-src="./assets/pixel/maps/bone-map.webp" alt="白骨岭关卡图标">
           <button class="relic hidden" id="relic7" aria-label="回看无字面具的故事">无字面具 ›</button>
         </article>
-        <article id="chapter6Node" class="journey-node node-third locked-node hidden"><div class="node-copy"><span id="chapter6Status" class="node-state">通关前一章解锁</span><h2><em>06</em>五庄观 · 人参果风波</h2><p>生存 05:00，与镇元子切磋</p><div class="node-actions"><button id="startChapter6Btn" class="primary-btn hidden">出发 · 五庄观</button><button id="hardChapter6Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" src="./assets/pixel/maps/temple-map.webp" alt="五庄观关卡图标"></article>
-        <article id="chapter5Node" class="journey-node node-third locked-node hidden"><div class="node-copy"><span id="chapter5Status" class="node-state">通关前一章解锁</span><h2><em>05</em>流沙河 · 收服沙僧</h2><p>生存 05:00，挑战沙悟净</p><div class="node-actions"><button id="startChapter5Btn" class="primary-btn hidden">出发 · 流沙河</button><button id="hardChapter5Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" src="./assets/pixel/maps/sand-map.webp" alt="流沙河关卡图标"></article>
-        <article id="chapter4Node" class="journey-node node-third locked-node hidden"><div class="node-copy"><span id="chapter4Status" class="node-state">通关前一章解锁</span><h2><em>04</em>黄风岭 · 破风降妖</h2><p>生存 05:00，挑战黄风怪</p><div class="node-actions"><button id="startChapter4Btn" class="primary-btn hidden">出发 · 黄风岭</button><button id="hardChapter4Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" src="./assets/pixel/maps/wind-map.webp" alt="黄风岭关卡图标"></article>
-        <article id="chapter3Node" class="journey-node node-third locked-node"><div class="node-copy"><span id="chapter3Status" class="node-state">通关鹰愁涧解锁</span><h2><em>03</em>高老庄 · 收服八戒</h2><p>生存 05:00，挑战猪刚鬣</p><div class="node-actions"><button id="startChapter3Btn" class="primary-btn hidden">出发 · 高老庄</button><button id="hardChapter3Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" src="./assets/pixel/maps/gao-village.webp" alt="高老庄：红瓦庄院、麦田与钉耙"></article>
-        <article id="chapter2Node" class="journey-node node-second locked-node"><div class="node-copy"><span id="chapter2Status" class="node-state">通关五行山解锁</span><h2><em>02</em>鹰愁涧</h2><p>生存 05:00，挑战水府妖将</p><div class="node-actions"><button id="startChapter2Btn" class="primary-btn hidden">出发 · 鹰愁涧</button><button id="hardChapter2Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" src="./assets/pixel/maps/yingchou-gorge.webp" alt="鹰愁涧：峡谷瀑布与白龙"></article>
-        <article id="chapter1Node" class="journey-node node-current"><div class="node-copy"><span id="currentStageStatus" class="node-state">当前关卡</span><h2><em>01</em>五行山 · 收服悟空</h2><p>生存 05:00，挑战镇山金刚</p><div class="node-actions"><button id="startBtn" class="primary-btn">出发 · 五行山</button><button id="hardChapter1Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" src="./assets/pixel/maps/wuxing-mountain.webp" alt="五行山：山峰、洞口与金色封印"></article>
+        <article id="chapter6Node" class="journey-node node-third locked-node hidden"><div class="node-copy"><span id="chapter6Status" class="node-state">通关前一章解锁</span><h2><em>06</em>五庄观 · 人参果风波</h2><p>生存 05:00，与镇元子切磋</p><div class="node-actions"><button id="startChapter6Btn" class="primary-btn hidden">出发 · 五庄观</button><button id="hardChapter6Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" data-src="./assets/pixel/maps/temple-map.webp" alt="五庄观关卡图标"></article>
+        <article id="chapter5Node" class="journey-node node-third locked-node hidden"><div class="node-copy"><span id="chapter5Status" class="node-state">通关前一章解锁</span><h2><em>05</em>流沙河 · 收服沙僧</h2><p>生存 05:00，挑战沙悟净</p><div class="node-actions"><button id="startChapter5Btn" class="primary-btn hidden">出发 · 流沙河</button><button id="hardChapter5Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" data-src="./assets/pixel/maps/sand-map.webp" alt="流沙河关卡图标"></article>
+        <article id="chapter4Node" class="journey-node node-third locked-node hidden"><div class="node-copy"><span id="chapter4Status" class="node-state">通关前一章解锁</span><h2><em>04</em>黄风岭 · 破风降妖</h2><p>生存 05:00，挑战黄风怪</p><div class="node-actions"><button id="startChapter4Btn" class="primary-btn hidden">出发 · 黄风岭</button><button id="hardChapter4Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" data-src="./assets/pixel/maps/wind-map.webp" alt="黄风岭关卡图标"></article>
+        <article id="chapter3Node" class="journey-node node-third locked-node"><div class="node-copy"><span id="chapter3Status" class="node-state">通关鹰愁涧解锁</span><h2><em>03</em>高老庄 · 收服八戒</h2><p>生存 05:00，挑战猪刚鬣</p><div class="node-actions"><button id="startChapter3Btn" class="primary-btn hidden">出发 · 高老庄</button><button id="hardChapter3Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" data-src="./assets/pixel/maps/gao-village.webp" alt="高老庄：红瓦庄院、麦田与钉耙"></article>
+        <article id="chapter2Node" class="journey-node node-second locked-node"><div class="node-copy"><span id="chapter2Status" class="node-state">通关五行山解锁</span><h2><em>02</em>鹰愁涧</h2><p>生存 05:00，挑战水府妖将</p><div class="node-actions"><button id="startChapter2Btn" class="primary-btn hidden">出发 · 鹰愁涧</button><button id="hardChapter2Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" data-src="./assets/pixel/maps/yingchou-gorge.webp" alt="鹰愁涧：峡谷瀑布与白龙"></article>
+        <article id="chapter1Node" class="journey-node node-current"><div class="node-copy"><span id="currentStageStatus" class="node-state">当前关卡</span><h2><em>01</em>五行山 · 收服悟空</h2><p>生存 05:00，挑战镇山金刚</p><div class="node-actions"><button id="startBtn" class="primary-btn">出发 · 五行山</button><button id="hardChapter1Btn" class="hard-btn hidden">困难</button></div></div><img class="chapter-landmark" data-src="./assets/pixel/maps/wuxing-mountain.webp" alt="五行山：山峰、洞口与金色封印"></article>
       </section>
       </div>
       </div>
@@ -325,8 +363,7 @@
   <script src="./coin-art.js?rev=17370aa9db0b89be"></script>
   <script src="./training-ui.js?rev=481a95033a709c18"></script>
   <script src="./hard-mode.js?rev=327065e991329f3d"></script>
-  <script src="./audio-bank.js?rev=d8aef6c63c0ad22e"></script>
-  <script src="./game-audio.js?rev=24967777948724f5"></script>
-  <script src="./app.js?rev=5c6bd07e2c2b10a2"></script>
+  <script src="./game-audio.js?rev=09a28581031d6302" data-bank-src="./audio-bank.js?rev=d8aef6c63c0ad22e"></script>
+  <script src="./app.js?rev=4ac637ef4becfa83"></script>
 </body>
 </html>

@@ -1,12 +1,13 @@
 // 唐拳僧 · music, battle cues and independent saved controls.
 (function () {
   "use strict";
-  const bank = window.TangAudioBank;
+  let bank = window.TangAudioBank;
+  const bankURL = document.currentScript?.dataset.bankSrc;
   const Audio = window.AudioContext || window.webkitAudioContext;
   const byId = id => document.getElementById(id);
   const settings = byId("audioSettings");
   const openers = [byId("soundBtn"), byId("pauseSound")];
-  if (!Audio || !bank) {
+  if (!Audio || (!bank && !bankURL)) {
     for (const button of openers) button.disabled = true;
     return;
   }
@@ -28,6 +29,31 @@
   let context, score, effects, samples, playing, loading;
   let scene = "road", generation = 0;
   const voices = new Set(), last = new Map();
+
+  // Keep the audio context tied to the user's gesture, even if the bank
+  // arrives later. Only start the scene that is still active at that time.
+  let pending = false;
+  function prepare() {
+    if (bank || pending || (!music.enabled && !sfx.enabled)) return;
+    const script = document.createElement("script");
+    pending = true;
+    script.fetchPriority = "low";
+    script.src = bankURL;
+    script.onload = () => {
+      bank = window.TangAudioBank;
+      pending = false;
+      if (context && bank) initSamples();
+    };
+    script.onerror = () => {
+      pending = false;
+      script.remove();
+    };
+    document.head.appendChild(script);
+  }
+  function initSamples() {
+    samples = decode("effects").catch(() => { console.warn("音效解码失败"); });
+    mix();
+  }
 
   // Same sound at different intensities. Cooldowns keep volleys and chain kills
   // to one audible event per group without touching the game's random stream.
@@ -93,7 +119,7 @@
     playing = next;
   }
   function mix() {
-    if (!context) return;
+    if (!context || !bank) return;
     fade(score, music.enabled ? .47 * music.volume / defaultVolume : 0, .16);
     fade(effects, sfx.enabled ? sfx.volume / defaultVolume : 0, .03);
     if (playing && (!scene || (!music.enabled && playing.name !== scene))) transition(null);
@@ -136,14 +162,14 @@
       score.connect(context.destination);
       effects.connect(limiter);
       limiter.connect(context.destination);
-      samples = decode("effects").catch(() => { console.warn("音效解码失败"); });
-      mix();
+      if (bank) initSamples();
+      else prepare();
     }
     if (context.state !== "running") context.resume().catch(() => {});
   }
 
   function play(key) {
-    if (!context || !sfx.enabled || document.hidden) return;
+    if (!samples || !sfx.enabled || document.hidden) return;
     const [clip, gain, rate, gap, variation] = cues[key];
     const now = context.currentTime, session = generation;
     if (now - (last.get(key) ?? -Infinity) < gap) return;
@@ -184,6 +210,7 @@
     if (track.enabled) track.volume = value;
     else if (track === sfx) clearVoices();
     render(track);
+    prepare();
     unlock();
     mix();
   }
@@ -227,7 +254,7 @@
   window.addEventListener("pagehide", () => context?.suspend().catch(() => {}));
   window.addEventListener("pageshow", visibility);
   window.TangAudio = {
-    play, setScene,
+    prepare, play, setScene,
     // Existing chapter-specific pitch cues use the same effects bus.
     get chimeBus() { return sfx.enabled && !document.hidden ? effects : null; }
   };
