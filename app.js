@@ -4229,7 +4229,7 @@
   }
 
   function shareResult() {
-    var text = "我在《西游：唐拳僧》" + $("chapterLabel").textContent + "，" + $("summary").textContent + "。"+$("resultStamp").textContent+"！";
+    var text = "我在《西游·唐武僧》" + $("chapterLabel").textContent + "，" + $("summary").textContent + "。"+$("resultStamp").textContent+"！";
     var api = window.xhs && window.xhs.miniTool;
     if (api && typeof api.share === "function") api.share({type:"card"});
     else if (navigator.share) navigator.share({text:text}).catch(function(e){if(e.name!=="AbortError") alert(text);});

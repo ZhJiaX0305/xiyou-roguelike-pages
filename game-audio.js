@@ -1,4 +1,4 @@
-// 唐拳僧 · music, battle cues and independent saved controls.
+// 唐武僧 · music, battle cues and independent saved controls.
 (function () {
   "use strict";
   let bank = window.TangAudioBank;
