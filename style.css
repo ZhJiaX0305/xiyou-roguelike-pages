@@ -555,6 +555,7 @@ canvas{flex:1;min-height:0;display:block;width:100%;height:100%;cursor:crosshair
 #permanentSkills{color:var(--gold);margin:6px 0;cursor:pointer}
 #permanentSkills p{font-size:12px;line-height:2;color:var(--muted);margin:8px 0}
 @media(max-width:460px){
+ #allyTraining .training-row{grid-template-columns:35px minmax(0,1fr) 86px}
  .training-row{grid-template-columns:35px minmax(0,1fr) 74px;gap:9px;min-height:84px;padding-block:12px}
  .training-copy strong{font-size:14px}
  .training-copy>div{font-size:12px}
@@ -563,6 +564,7 @@ canvas{flex:1;min-height:0;display:block;width:100%;height:100%;cursor:crosshair
  .training-rates .luck-rates,.training-rates .luck-rates span b{font-size:11px}
 }
 @media(max-width:360px){
+ #allyTraining .training-row{grid-template-columns:30px minmax(0,1fr) 80px}
  .training-row{grid-template-columns:30px minmax(0,1fr) 62px;gap:7px}
  .training-row .training-buy{font-size:12px;gap:3px}
  .training-row .training-buy .coin-icon{width:11px;height:11px}
