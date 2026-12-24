@@ -1,0 +1,159 @@
+.mountain{--lacquer:linear-gradient(105deg,#211527,#3a1e30 54%,#211424);--brass:#d39855}
+.mountain .hud,.mountain .stat-row,.mountain .skill-bar{background:var(--lacquer);gap:10px;padding-inline:max(12px,(100vw - 960px)/2)}
+.mountain .hud{padding-bottom:3px;gap:6px}
+.mountain .hud-left{display:grid;grid-template-columns:auto 1fr;gap:0 9px;align-items:center;line-height:1.35}
+.mountain .pilgrim-face{
+  grid-row:1/3;width:40px;height:40px;
+  border:1px solid #ffcd74;box-shadow:0 0 0 2px #180f21,0 0 0 3px #895044;
+  background: url("./assets/pixel/runtime/tang-sanzang.webp") 57% 3%/207% no-repeat,radial-gradient(#ffb54b,#872937);
+  image-rendering:pixelated
+}
+.mountain .stage-label{font:800 15px/1.4 var(--serif);letter-spacing:.09em;white-space:nowrap}
+.mountain .chapter-label{color:#efb872;letter-spacing:.1em;white-space:nowrap}
+.mountain .hud-center{font:bold 14px/1.5 monospace;width:25%;font-variant-numeric:tabular-nums}
+.mountain .hud-right{gap:7px}
+.mountain .pause-btn{border:1px solid #bb8150;background:#3e2132;color:#ffdfa4;min-height:36px;padding:4px 10px}
+.mountain .stat-row{padding-block:4px 8px;border-bottom:2px solid #bd7849;gap:14px}
+.mountain .stat-row>div{font-size:11px;color:#f0c197;line-height:1.45}
+.mountain .bar,.mountain .progress-track{border:1px solid #88534b;box-shadow:0 1px #160e20,inset 1px 1px 3px #100e19;height:8px;border-radius:1px}
+.mountain .progress-track{height:5px}
+.mountain .bar>div,.mountain .progress-fill{background-image:linear-gradient(180deg,#fff8ae45 0 25%,transparent 25% 72%,#49132255 72%),repeating-linear-gradient(90deg,transparent 0 14px,#2d102237 14px 15px);box-shadow:none}
+.mountain .hp-fill{background-color:#ff5e48}
+.mountain .bar .xp-fill{background-color:#59deca}
+.mountain.duel .progress-track{display:none}
+.mountain #bossTrack{background:linear-gradient(#2f1120,#44182b);border-bottom:1px solid #bc7850;padding-block:5px 6px}
+.mountain #bossName{color:#ffce84;white-space:nowrap}
+.mountain #bossCast{color:#fff0d5;text-shadow:0 0 6px #ffa53066}
+.mountain #bossHp{color:#ffd5b1;font-weight:500}
+.mountain #bossTrack .bar{position:relative;border-color:#ae6951;height:9px}
+.mountain #bossTrack .bar:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent 33%,#ffe7bb 33% 33.5%,transparent 33.5% 66.5%,#ffe7bb 66.5% 67%,transparent 67%)}
+.mountain #bossFill{background-color:#ec3846}
+.mountain #formationTrack{height:16px;font-size:11px}
+.mountain #formationTrack.waiting{justify-content:center;color:#d7ab92;font-size:10px}
+.mountain #formationTrack.waiting :is(.formation-meter,#formationInfo),.mountain.practice #formationTrack{display:none}
+.mountain .boss-banner{top:29%;border:0;padding:9px 6px;font-size:25px;color:#ffe3a5;background:linear-gradient(90deg,transparent,#34101eda 14%,#421224f5 50%,#34101eda 86%,transparent);text-shadow:2px 2px #6d1628;box-shadow:none}
+.mountain .boss-banner small{font-size:12px;letter-spacing:.12em}
+.mountain .skill-bar{border-top:2px solid var(--brass);padding-block:9px max(10px,env(safe-area-inset-bottom));gap:11px;box-shadow:0 -3px #301420}
+.mountain .tally{font-size:11px;color:#e9b880;white-space:nowrap}
+.mountain .tally b{color:#ffe097}
+.mountain .build-pills{color:#c69b84;justify-content:flex-start;min-width:0;font-size:11px}
+.mountain .build-pills i{flex:none;border-color:#a26e49;image-rendering:pixelated}
+.mountain .summon-btn{
+  display:grid;grid-template-columns:auto 1fr;align-items:center;line-height:1.25;
+  min-width:98px;padding:5px 8px;min-height:46px;gap:0 5px;
+  border:1px solid #b07852;box-shadow:0 0 0 2px #180f20,inset 0 -3px #0e10213b;
+  background:#37222b;color:#ffd996;font-size:14px
+}
+.mountain .summon-btn:before{content:"";display:block;grid-row:1/3;width:28px;height:28px;background:url("./assets/pixel/skill-icons-board.webp") 0 0/400% 300%;image-rendering:pixelated}
+.mountain #dashBtn:before{background-position:33.333% 0}
+.mountain #dashBtn.ready{background:linear-gradient(#28645c,#14393d);border-color:#8dd9bd;color:#ddffdc}
+.mountain #summonBtn.locked:before{filter:grayscale(1);opacity:.6}
+.mountain #summonBtn.locked{color:#b99480}
+.mountain #summonBtn.ready{background:linear-gradient(#ab4229,#751a29);border-color:#ffce76;animation:awaken 1.5s ease-in-out infinite alternate}
+@keyframes awaken{to{box-shadow:0 0 12px #ffaf3980,inset 0 0 6px #ffa84983}}
+.mountain .summon-btn small{font-size:10px;white-space:nowrap}
+.mountain .control-hint{bottom:16px;color:#ffedc6;text-shadow:0 1px 3px #210b18,0 0 6px #210b18}
+.mountain .control-hint>*{background:#34172ca6;padding:5px 12px;border-radius:3px}
+#game.mountain:not(.hidden)~#levelup .choice-card{background:linear-gradient(100deg,color-mix(in srgb,var(--quality) 11%,#211522),#221524 80%);border-left-width:3px}
+#game.mountain:not(.hidden)~#levelup .choice-card:hover{background:#58313a}
+#game.mountain:not(.hidden)~#levelup .choice-icon{image-rendering:pixelated;box-shadow:0 0 0 1px var(--quality),0 0 0 4px #170e1e}
+#resultArt.rescued{animation:rescue .55s steps(8) both;filter:drop-shadow(0 0 11px #ffe09373);image-rendering:pixelated}
+@keyframes rescue{from{opacity:0;transform:translateY(28px) scale(.6)}to{opacity:1;transform:none}}
+@media(max-width:610px){
+  .mountain .hud,.mountain .stat-row,.mountain .skill-bar{padding-inline:10px;gap:7px}
+  .mountain .hud-left{gap:0 7px;flex:1}
+  .mountain .pilgrim-face{width:31px;height:31px}
+  .mountain .hud-right{gap:4px;flex:0 0 auto;font-size:11px}
+  .mountain .stage-label{font-size:13px}
+  .mountain .chapter-label{font-size:10px}
+  .mountain .hud-center{font-size:11px;width:auto;flex:1}
+  .mountain .pause-btn{font-size:11px;min-height:34px;padding:3px 7px}
+  .mountain .stat-row>div{font-size:10px}
+  .mountain .summon-btn{min-width:79px;gap:0 4px;padding-inline:5px;font-size:12px}
+  .mountain .summon-btn:before{width:22px;height:22px}
+  .mountain .build-pills{flex-wrap:wrap;justify-content:center;gap:3px;max-height:50px}
+  .mountain .build-pills i{width:23px;height:23px}
+}
+@media(max-width:365px){
+  .mountain .hud{gap:3px}
+  .mountain .hud-right .coin-icon,.mountain .pilgrim-face{display:none}
+  .mountain .hud-left{display:block}
+  .mountain .summon-btn{min-width:66px;padding-inline:3px;display:block}
+  .mountain .summon-btn:before{display:none}
+  .mountain #bossTrack{font-size:10px}
+}
+@media(max-height:540px){
+  .mountain .hud,.mountain .skill-bar,.mountain .stat-row{padding-block:3px}
+  .mountain .hud-left{display:block}.mountain .pilgrim-face{display:none}
+  .mountain .pause-btn,.mountain .summon-btn{min-height:30px;padding-block:1px}
+  .mountain #bossTrack{padding-block:2px}
+  .mountain #formationTrack.waiting{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  #resultArt.rescued,.mountain #summonBtn.ready{animation:none}
+}
+.mountain #dashBtn:not(.ready){background:linear-gradient(90deg,#285855 var(--charge,0%),#201927 var(--charge,0%))}
+.mountain #summonBtn[data-ally=wukong]:before{background:url("./assets/pixel/runtime/sun-wukong.webp") center/contain no-repeat}
+.mountain #summonBtn[data-ally=bajie]:before{background-position:100% 0}
+.mountain #summonBtn[data-ally=shaseng]:before{background-position:33.333% 50%}
+
+/* 鹰愁涧 · 蓝漆、青玉与暖金 */
+.mountain.gorge{--lacquer:linear-gradient(105deg,#0a192f,#193752 54%,#0a192f);--brass:#a6bdb3}
+.gorge .pilgrim-face{box-shadow:0 0 0 2px #0b1b34,0 0 0 3px #649aab}
+.gorge .pause-btn,.gorge .summon-btn:not(.ready){background:#12263b;border-color:#6595a1;color:#ffe9bd}
+.gorge .chapter-label,.gorge .stat-row>div,.gorge .build-pills,.gorge .tally{color:#9fdadc}
+.gorge .stage-label{color:#fff1ce}
+.gorge .bar,.gorge .progress-track{border-color:#628493}
+.gorge .stat-row{border-color:#6c9da4}
+.gorge #bossTrack{background:linear-gradient(#102138,#132d46);border-color:#8aafaf}
+.gorge #bossTrack .bar{border-color:#b58179}
+.gorge #bossName,.gorge #bossHp{color:#ffdf9a}
+.gorge #bossCast{color:#e0ffff;text-shadow:none}
+.gorge .boss-banner{background:linear-gradient(90deg,transparent,#0a2046eb 16%,#153454f7 50%,#0a2046eb 84%,transparent);text-shadow:2px 2px #162949}
+.gorge .control-hint>*{background:#0a1a34a6}
+.gorge .skill-bar{box-shadow:0 -3px #101f36}
+#game.gorge:not(.hidden)~#levelup .choice-card{background:linear-gradient(100deg,color-mix(in srgb,var(--quality) 12%,#0a1d35),#10243b 80%)}
+#game.gorge:not(.hidden)~#levelup .choice-card:hover{background:#25455d}
+
+/* A text equivalent for the pickup timer drawn on the field. */
+#eventLine{clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0;border:0}
+#game:not(.hidden)~#toast.toast{
+  top:auto;left:0;bottom:calc(86px + env(safe-area-inset-bottom,0px));
+  transform:none;text-align:left;padding:9px 34px 9px 16px;
+  background:linear-gradient(90deg,#10192bea,#10192bb8 72%,transparent);
+  color:#ffe8b9;border:0;box-shadow:none;text-shadow:0 1px 3px #13182d;
+}
+#game.skill-notice .control-hint,#game:has(~.toast.show) .control-hint{opacity:0;visibility:hidden}
+
+/* 高老庄 · 黛瓦与麦金 */
+.mountain.village{--lacquer:linear-gradient(105deg,#192729,#32403a 54%,#192729);--brass:#d5a25e}
+.village .pilgrim-face{box-shadow:0 0 0 2px #202726,0 0 0 3px #ca944d}
+.village .pause-btn,.village .summon-btn:not(.ready){background:#243434;border-color:#ba9058;color:#ffe4ab}
+.village .chapter-label,.village .stat-row>div,.village .build-pills,.village .tally{color:#e8c68d}
+.village .stage-label{color:#fff0c0}
+.village .bar,.village .progress-track,.village .stat-row{border-color:#a68552}
+.village #bossTrack{background:linear-gradient(#401e1e,#512c25);border-color:#cc9056}
+.village .skill-bar{box-shadow:0 -3px #131e20}
+.village .control-hint>*{background:#202623a6}
+
+/* 黄风岭 · 青铜、砂岩与赤幡 */
+.mountain.wind-ridge{--lacquer:linear-gradient(110deg,#231d30,#44303a 53%,#231d30);--brass:#df9e54}
+.wind-ridge .pilgrim-face{box-shadow:0 0 0 2px #261d28,0 0 0 3px #d09a62}
+.wind-ridge .pause-btn,.wind-ridge .summon-btn:not(.ready){background:#1d393e;border-color:#82a599;color:#ffe2a7}
+.wind-ridge .chapter-label,.wind-ridge .stat-row>div,.wind-ridge .build-pills,.wind-ridge .tally{color:#f4c788}
+.wind-ridge .stage-label{color:#ffecc0}
+.wind-ridge .bar,.wind-ridge .progress-track,.wind-ridge .stat-row{border-color:#af7e5e}
+.wind-ridge #bossTrack{background:linear-gradient(#271827,#441f2f);border-color:#df9e54}
+.wind-ridge .skill-bar{box-shadow:0 -3px #201621}
+.wind-ridge .control-hint>*{background:#301c2aa6}
+
+/* Chapter colours follow the stonework and metal trim in each battle. */
+.mountain.pilgrimage{--lacquer:linear-gradient(105deg,var(--scene-dark),var(--scene-mid) 54%,var(--scene-dark));--brass:var(--scene-rim)}
+.pilgrimage .pilgrim-face{box-shadow:0 0 0 2px var(--scene-dark),0 0 0 3px var(--scene-rim)}
+.pilgrimage .pause-btn,.pilgrimage .summon-btn:not(.ready){background:var(--scene-dark);border-color:var(--scene-rim);color:#fff0c8}
+.pilgrimage .chapter-label,.pilgrimage .stat-row>div,.pilgrimage .build-pills,.pilgrimage .tally{color:color-mix(in srgb,var(--scene-rim) 55%,white)}
+.pilgrimage .stage-label{color:#fff2cd}
+.pilgrimage .bar,.pilgrimage .progress-track,.pilgrimage .stat-row{border-color:var(--scene-rim)}
+.pilgrimage #bossTrack{background:var(--scene-dark);border-color:var(--scene-rim)}
+.pilgrimage .skill-bar{box-shadow:0 -3px var(--scene-dark)}
+.pilgrimage .control-hint>*{background:color-mix(in srgb,var(--scene-dark) 71%,transparent)}

@@ -1,0 +1,234 @@
+// 唐拳僧 · music, battle cues and independent saved controls.
+(function () {
+  "use strict";
+  const bank = window.TangAudioBank;
+  const Audio = window.AudioContext || window.webkitAudioContext;
+  const byId = id => document.getElementById(id);
+  const settings = byId("audioSettings");
+  const openers = [byId("soundBtn"), byId("pauseSound")];
+  if (!Audio || !bank) {
+    for (const button of openers) button.disabled = true;
+    return;
+  }
+  function preference(key, fallback) {
+    try { return localStorage.getItem(key) ?? fallback; } catch (_) { return fallback; }
+  }
+  // 75% keeps the previous mix and leaves headroom to turn either channel up.
+  const defaultVolume = 75;
+  function channel(id, key, fallback) {
+    const saved = Number(preference(key + "-volume", defaultVolume));
+    return {
+      key, enabled: preference(key, fallback) !== "off",
+      volume: Number.isInteger(saved) && saved > 0 && saved <= 100 ? saved : defaultVolume,
+      toggle: byId(id + "Toggle"), slider: byId(id + "Volume"), value: byId(id + "Value")
+    };
+  }
+  const sfx = channel("effects", "tangquan-audio", "on");
+  const music = channel("music", "tangquan-music", sfx.enabled ? "on" : "off");
+  let context, score, effects, samples, playing, loading;
+  let scene = "road", generation = 0;
+  const voices = new Set(), last = new Map();
+
+  // Same sound at different intensities. Cooldowns keep volleys and chain kills
+  // to one audible event per group without touching the game's random stream.
+  // cue: [sample, gain, playback rate, minimum interval, pitch variation]
+  const cues = {
+    tap:     ["tap", .13, 1.14, .07],
+    buy:     ["coin", .22, 1, .16],
+    coin:    ["coin", .115, 1.24, .21, .04],
+    xp:      ["tap", .055, 1.75, .15, .07],
+    cast:    ["air", .083, 1.04, .22, .08],
+    hit:     ["thud", .15, 1.14, .115, .09],
+    crit:    ["whip", .19, 1.2, .2, .06],
+    hurt:    ["punch", .45, .83, .35, .04],
+    dash:    ["wind", .29, 1.65, .3],
+    parry:   ["clang", .21, 1, .35],
+    bead:    ["bolt", .10, 1.15, .28, .07],
+    shot:    ["bolt", .14, .73, .38, .04],
+    sweep:   ["wind", .165, 1.4, .38, .05],
+    staff:   ["wood", .20, .92, .21, .06],
+    seal:    ["crush", .23, 1.17, .28],
+    blast:   ["crush", .15, .94, .22, .09],
+    slam:    ["crush", .4, .74, .26],
+    summon:  ["magic", .105, 1.33, .5],
+    warning: ["bell", .29, .75, .5],
+    elite:   ["bell", .18, 1.23, .5],
+    boss:    ["gong", .33, .65, .8],
+    lotus:   ["magic", .085, 1.05, .6],
+    level:   ["rise", .22, 1.08, .4],
+    unlock:  ["sparkle", .22, 1, .35],
+    win:     ["win", .27, 1, 1],
+    loss:    ["loss", .26, .85, 1]
+  };
+
+  function decode(key) {
+    const raw = atob(bank[key]), data = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
+    return context.decodeAudioData(data.buffer);
+  }
+  function fade(node, value, seconds) {
+    const now = context.currentTime;
+    const gain = node.gain;
+    gain.cancelScheduledValues(now);
+    gain.setTargetAtTime(value, now, seconds / 4);
+  }
+  // Use complementary sine and cosine ramps so the beat stays audible at the handoff.
+  function transition(next) {
+    const now = context.currentTime;
+    const duration = playing && next ? .55 : .25;
+    const outgoing = playing?.volume.gain;
+    const from = outgoing?.value ?? 0;
+    outgoing?.cancelScheduledValues(now);
+    outgoing?.setValueAtTime(from, now);
+    next?.volume.gain.setValueAtTime(0, now);
+    const steps = 24;
+    for (let step = 1; step <= steps; step++) {
+      const fraction = step / steps, time = now + duration * fraction;
+      const angle = fraction * Math.PI / 2;
+      outgoing?.linearRampToValueAtTime(from * Math.cos(angle), time);
+      next?.volume.gain.linearRampToValueAtTime(Math.sin(angle), time);
+    }
+    playing?.source.stop(now + duration);
+    next?.source.start(now);
+    playing = next;
+  }
+  function mix() {
+    if (!context) return;
+    fade(score, music.enabled ? .47 * music.volume / defaultVolume : 0, .16);
+    fade(effects, sfx.enabled ? sfx.volume / defaultVolume : 0, .03);
+    if (playing && (!scene || (!music.enabled && playing.name !== scene))) transition(null);
+    if (!music.enabled || !scene || playing?.name === scene || loading === scene) return;
+    // Decode just the requested loop. A late menu decode must never replace
+    // combat music after a quick click on Start.
+    const name = loading = scene;
+    decode(name).then(buffer => {
+      if (name !== scene || !music.enabled || playing?.name === name) return;
+      const source = context.createBufferSource(), volume = context.createGain();
+      source.buffer = buffer;
+      source.loop = true;
+      source.connect(volume).connect(score);
+      transition({ name, source, volume });
+    }).catch(() => console.warn("配乐解码失败", name))
+      .finally(() => { if (loading === name) loading = null; });
+  }
+  function clearVoices() {
+    generation++;
+    last.clear();
+    for (const voice of voices) voice.stop();
+    voices.clear();
+  }
+  function setScene(name) {
+    if (name !== scene && name !== "rush") clearVoices();
+    scene = name;
+    mix();
+  }
+  function unlock() {
+    if (document.hidden || (!music.enabled && !sfx.enabled)) return;
+    if (!context) {
+      try { context = new Audio({ latencyHint: "interactive" }); } catch (_) { return; }
+      score = context.createGain();
+      effects = context.createGain();
+      const limiter = context.createDynamicsCompressor();
+      limiter.threshold.value = -6;
+      limiter.knee.value = 5;
+      limiter.ratio.value = 12;
+      // Loud impacts should only compress the effects bus.
+      score.connect(context.destination);
+      effects.connect(limiter);
+      limiter.connect(context.destination);
+      samples = decode("effects").catch(() => { console.warn("音效解码失败"); });
+      mix();
+    }
+    if (context.state !== "running") context.resume().catch(() => {});
+  }
+
+  function play(key) {
+    if (!context || !sfx.enabled || document.hidden) return;
+    const [clip, gain, rate, gap, variation] = cues[key];
+    const now = context.currentTime, session = generation;
+    if (now - (last.get(key) ?? -Infinity) < gap) return;
+    last.set(key, now);
+    samples.then(buffer => {
+      if (!buffer || session !== generation || !sfx.enabled || document.hidden) return;
+      const source = context.createBufferSource(), volume = context.createGain();
+      const [start, length] = bank.regions[clip];
+      source.buffer = buffer;
+      source.playbackRate.value = rate * (variation ? 1 + variation * Math.sin(now * 71) : 1);
+      volume.gain.value = gain;
+      source.connect(volume).connect(effects);
+      source.onended = () => voices.delete(source);
+      voices.add(source);
+      source.start(0, start, length);
+    });
+  }
+  function render(track) {
+    const value = track.enabled ? track.volume : 0;
+    track.toggle.setAttribute("aria-checked", String(track.enabled));
+    track.toggle.textContent = track.enabled ? "开" : "关";
+    track.slider.value = value;
+    track.slider.setAttribute("aria-valuetext", value + "%");
+    track.slider.style.setProperty("--fill", value + "%");
+    track.value.value = value + "%";
+  }
+  function save() {
+    // Save both flags together so an old single mute setting migrates correctly.
+    try {
+      for (const track of [music, sfx]) {
+        localStorage.setItem(track.key, track.enabled ? "on" : "off");
+        localStorage.setItem(track.key + "-volume", String(track.volume));
+      }
+    } catch (_) {}
+  }
+  function setVolume(track, value) {
+    track.enabled = value > 0;
+    if (track.enabled) track.volume = value;
+    else if (track === sfx) clearVoices();
+    render(track);
+    unlock();
+    mix();
+  }
+  for (const track of [music, sfx]) {
+    render(track);
+    track.toggle.addEventListener("click", () => {
+      setVolume(track, track.enabled ? 0 : track.volume);
+      save();
+      if (track === sfx) play("tap");
+    });
+    track.slider.addEventListener("input", () => setVolume(track, track.slider.valueAsNumber));
+    track.slider.addEventListener("change", () => {
+      save();
+      if (track === sfx) play("tap");
+    });
+  }
+  for (const button of openers) {
+    button.addEventListener("click", () => {
+      settings.showModal();
+      play("tap");
+    });
+  }
+  byId("audioReset").addEventListener("click", () => {
+    for (const track of [music, sfx]) setVolume(track, defaultVolume);
+    save();
+    play("tap");
+  });
+  byId("audioDone").addEventListener("click", () => settings.close());
+  settings.addEventListener("close", save);
+  for (const type of ["pointerdown", "touchend", "keydown", "click"]) {
+    document.addEventListener(type, unlock, { capture: true, passive: true });
+  }
+  function visibility() {
+    if (!context) return;
+    if (document.hidden) {
+      clearVoices();
+      context.suspend().catch(() => {});
+    } else unlock();
+  }
+  document.addEventListener("visibilitychange", visibility);
+  window.addEventListener("pagehide", () => context?.suspend().catch(() => {}));
+  window.addEventListener("pageshow", visibility);
+  window.TangAudio = {
+    play, setScene,
+    // Existing chapter-specific pitch cues use the same effects bus.
+    get chimeBus() { return sfx.enabled && !document.hidden ? effects : null; }
+  };
+})();
