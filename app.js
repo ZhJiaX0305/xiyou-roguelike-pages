@@ -382,7 +382,10 @@
     var sky=Array.from({length:18},function(_,i){
       return data.hardClears & (1<<i) ? clamp(Math.floor(Number(data.sky?.[i])||0),0,5) : 0;
     });
-    return { sky:sky, hardClears: (Number(data.hardClears) || 0) & 0x3ffff, training: trainingLevels(data.training), firstPrizesPaid: !!data.firstPrizesPaid, coins: Math.max(0, Math.floor(Number(data.coins) || 0)), wukong: !!data.wukong, whiteDragon: !!data.whiteDragon, bajie: !!data.bajie, windCleared: !!data.windCleared, shaseng: !!data.shaseng, templeCleared: !!data.templeCleared, boneCleared: !!data.boneCleared, starCleared: !!data.starCleared, lotusCleared: !!data.lotusCleared, lionCleared: !!data.lionCleared, flameCleared: !!data.flameCleared, riverCleared: !!data.riverCleared, ritualCleared: !!data.ritualCleared, iceCleared: !!data.iceCleared, oxCleared: !!data.oxCleared, springCleared: !!data.springCleared, venomCleared: !!data.venomCleared, emberCleared: !!data.emberCleared, companion: selectedCompanion(data), upgrades: data.upgrades || 0, luck: clamp(Math.floor(Number(data.luck) || 0), 0, 20), summonLevel: clamp(Math.floor(Number(data.summonLevel) || 0), 0, 47) };
+    var profile = { sky:sky, hardClears: (Number(data.hardClears) || 0) & 0x3ffff, training: trainingLevels(data.training), firstPrizesPaid: !!data.firstPrizesPaid, coins: Math.max(0, Math.floor(Number(data.coins) || 0)), wukong: !!data.wukong, whiteDragon: !!data.whiteDragon, bajie: !!data.bajie, windCleared: !!data.windCleared, shaseng: !!data.shaseng, templeCleared: !!data.templeCleared, boneCleared: !!data.boneCleared, starCleared: !!data.starCleared, lotusCleared: !!data.lotusCleared, lionCleared: !!data.lionCleared, flameCleared: !!data.flameCleared, riverCleared: !!data.riverCleared, ritualCleared: !!data.ritualCleared, iceCleared: !!data.iceCleared, oxCleared: !!data.oxCleared, springCleared: !!data.springCleared, venomCleared: !!data.venomCleared, emberCleared: !!data.emberCleared, companion: selectedCompanion(data), upgrades: data.upgrades || 0, luck: clamp(Math.floor(Number(data.luck) || 0), 0, 20), summonLevel: clamp(Math.floor(Number(data.summonLevel) || 0), 0, 50) };
+    profile.trainingSpent = Number.isSafeInteger(data.trainingSpent) && data.trainingSpent >= 0
+      ? data.trainingSpent : previousTrainingSpent(profile);
+    return profile;
   }
   function coinRate(luck) { return 27 + clamp(luck || 0, 0, 20) / 2; }
   function coinTier(chapter) { return Math.floor((chapter - 1) / 3); }
@@ -446,7 +449,7 @@
       ["reach","广结善缘","support",10], ["xp","潜心悟道","support",10],
       ["merit","功德圆满","support",10], ["refresh","慧根深种","support",3],
       ["luck","福缘深厚","support",20],
-      ["summonLevel","师徒同心","ally",47], ["allyPower","降妖伏魔","ally",10],
+      ["summonLevel","师徒同心","ally",50], ["allyPower","降妖伏魔","ally",10],
       ["allyGuard","佛门护佑","ally",10],
       ["revive","起死回生","special",1,5000], ["opening","开门见佛","special",1,3000],
       ["four","四大皆空","special",1,8000], ["double","点石成金","special",1,2000],
@@ -466,15 +469,26 @@
     });
     return levels;
   }
-  function trainingLevel(item) {
-    return (legacyTraining(item.id) ? meta[item.id] : meta.training && meta.training[item.id]) || 0;
+  function trainingLevel(item, profile = meta) {
+    return (legacyTraining(item.id) ? profile[item.id] : profile.training && profile.training[item.id]) || 0;
+  }
+  // Only saves without a spending ledger need the old price schedule.
+  function previousTrainingSpent(profile) {
+    const costs = [100,150,200,300,450,650,900,1200,1600,2100];
+    let spent = 0;
+    for (const item of trainings) {
+      for (let n=0; n<trainingLevel(item,profile); n++) {
+        const price = item.id === "luck" ? 50 + n * 25 :
+          item.id === "summonLevel" ? 50 * 2 ** n :
+          item.price || costs[n] || 2100 + (n - 9) * 500;
+        spent += price;
+      }
+    }
+    return spent;
   }
   function trainingCost(item, level) {
-    if (item.id === "luck") return 50 + level * 25;
-    if (item.id === "summonLevel") return summonUpgradeCost(level);
-    if (item.price) return item.price;
-    var costs = [100,150,200,300,450,650,900,1200,1600,2100];
-    return level < costs.length ? costs[level] : 2100 + (level - 9) * 500;
+    if (item.id === "summonLevel") return 100 + 25 * level;
+    return item.price || 100 * 2 ** level;
   }
   function buyTraining(id) {
     if (state && state.running) return false;
@@ -486,17 +500,14 @@
     var store = legacyTraining(id) ? meta : meta.training;
     store[id] = level + 1;
     meta.coins -= price;
+    meta.trainingSpent = (meta.trainingSpent || 0) + price;
     saveMeta(); updateMenu(); globalThis.TangAudio?.play("buy");
     return true;
   }
   function trainingRefund() {
-    // Historic luck and summon prices are unchanged, including on pre-upgrade saves.
-    var spent = 0;
-    trainings.forEach(function(item) {
-      for (var n = 0; n < trainingLevel(item); n++) spent += trainingCost(item,n);
-    });
-    var fee = Math.min(100,Math.ceil(spent / 20));
-    return {spent:spent, fee:fee, refund:spent-fee};
+    const spent = meta.trainingSpent || 0;
+    const fee = Math.min(100,Math.ceil(spent / 20));
+    return {spent, fee, refund:spent-fee};
   }
   function resetTraining(confirmed) {
     if (state && state.running) return false;
@@ -504,6 +515,7 @@
     if (!quote.spent || confirmed !== quote.spent) return false;
     meta.luck = meta.summonLevel = 0;
     meta.training = trainingLevels();
+    meta.trainingSpent = 0;
     meta.coins += quote.refund;
     saveMeta(); updateMenu();
     say("修行已重置 · 返还 " + quote.refund + " 金币");
@@ -511,8 +523,7 @@
   }
   function buyLuck() { return buyTraining("luck"); }
   function buySummonUpgrade() { return buyTraining("summonLevel"); }
-  function summonDuration(level) { return 5 + Math.max(0, level || 0) * .5; }
-  function summonUpgradeCost(level) { return 50 * Math.pow(2, Math.max(0, level || 0)); }
+  function summonDuration(level) { return 5 + clamp(level || 0, 0, 50) / 10; }
 
   function saveMeta() { try { localStorage.setItem(storageKey, JSON.stringify(meta)); } catch (e) {} }
   function $(id) { return document.getElementById(id); }
@@ -565,9 +576,9 @@
     }
     return '<article><b>闯关要诀</b><p>按住战场任意位置，拖动摇杆走位，松手即停。也可移动鼠标或按方向键，唐僧会自动出招。踏云步沿移动方向闪避，基础冷却 4 秒。在踏云步的 320 毫秒无敌时间内挡下首领技能，可反击其最大气血的 3%。</p>' +
       '<p>开门见佛可额外获得一次开局选技。首次降妖自动收取经验并获得一次顿悟。开局 30 秒后，每分钟出现一朵金莲。12 秒内靠近可吸取全场经验，本局攻击力提高 15%。坚持 5 分钟迎战首领，击败首领方可过关。</p></article>' +
-      '<article><b>因果金币</b><p>近战和远程小怪各有 27% 的概率掉落 5 金币，未掉落时没有金币。幸运每升一级，掉率增加千分之五，满级为 37%。金币自动飞入右上角，无需拾取。</p><p>每过三章，小怪金币的结算加成提高 10%，最高 50%。首领奖励从 100 金币起，每章增加 10。每章首次通关另得 100～350 金币。战败保留本局所得，主动退出则放弃。</p></article>' +
-      '<article><b>远程妖怪与精英</b><p>开局前 10 秒和前 6 只常规小怪只刷近战。此后远程小怪占比为 30%，到 1 分 40 秒升至 35%，3 分 20 秒起为 40%。场上远程小怪达到上限后改刷近战。</p><p>蓝色血条的妖怪会停下瞄准。金色进度沿红线推进，走满就发射。看到红线后横移，飞弹不会追踪。连续发射两次后，它会靠近唐僧。首领登场后，普通小怪每秒刷新一只。普通模式下，首领战满 20 秒后，首领可从金色法阵召唤精英，冷却 45 秒，场上最多一只。</p><p>金色血条标记精英，每关的精英都有独特外形和招式。看到招式名后，让唐僧的双脚离开红色区域。踏云步能躲避，八戒的击退能打断施法。每招最多命中一次，击败精英可得 10～15 金币。习得点石成金后，有 20% 的概率翻倍。</p></article>' +
-      '<article><b>困难模式</b><p>普通通关后在地图挑战困难。每局抽取两项劫难，暂停可查看，重试保留本局词条。第 1 分钟精英登场，第 2 分钟远程增援，第 3 分钟双精英，第 4 分钟出现 20 秒妖潮，最后 30 秒精英统领登场。</p><p>小怪气血提高 20%，精英提高 30%。统领的金币掉落翻倍。首领有 10 万气血，技能伤害提高 20%，连招后落下劫印。精英首次召唤等待 12 秒，冷却 28 秒。首领气血降至 70% 时追击加速 15%、技能冷却缩短 20%，降至 35% 时冷却缩短 35% 并解锁绝技。每次转阶段短暂免伤。</p><p>劫印和绝技命中会造成劫伤。前五章的常规招式仅在绝境时附带劫伤，从五庄观起全程附带。受劫伤后 4 秒内无法回血，再受劫伤会额外增加气血上限 10% 的基础伤害，并刷新持续时间。踏云步反击可立即解除。复活不受影响。从白骨岭起，狂暴后首领还会施展双重劫印。先离开内圈，待内圈变青后折返，或直接冲出外圈。困难胜利时，本局总金币额外增加 80%，含章节加成。</p></article>' +
+      '<article><b>因果金币</b><p>近战和远程小怪各有 27% 的概率掉落 5 金币，未掉落时没有金币。幸运每升一级，掉率增加千分之五，满级为 37%。金币自动飞入右上角，无需拾取。</p><p>可升级的修行每项从 100 金币起。师徒同心每级增加 25 金币，其他项目每级翻倍。特殊修行按标价一次习得。</p><p>每过三章，小怪金币的结算加成提高 10%，最高 50%。首领奖励从 100 金币起，每章增加 10。每章首次通关另得 100～350 金币。战败保留本局所得，主动退出则放弃。</p></article>' +
+      '<article><b>远程妖怪与精英</b><p>开局前 10 秒和前 6 只常规小怪只刷近战。此后远程小怪占比为 30%，到 1 分 40 秒升至 35%，3 分 20 秒起为 40%。场上远程小怪达到上限后改刷近战。</p><p>蓝色血条的妖怪会停下瞄准。金色进度沿红线推进，走满就发射。看到红线后横移，飞弹不会追踪。连续发射两次后，它会靠近唐僧。首领登场后，普通小怪每秒刷新一只。普通模式下，第 2 分钟和第 4 分钟各出现一只精英。首领战满 20 秒后，若场上没有精英，首领可从金色法阵召唤一只，冷却 45 秒。</p><p>金色血条标记精英，每关的精英都有独特外形和招式。看到招式名后，让唐僧的双脚离开红色区域。踏云步能躲避，八戒的击退能打断施法。每招最多命中一次，击败精英可得 10～15 金币。习得点石成金后，有 20% 的概率翻倍。</p></article>' +
+      '<article><b>困难模式</b><p>普通通关后在地图挑战困难。每局抽取两项劫难，暂停可查看，重试保留本局词条。第 1 分钟精英登场，第 2 分钟远程增援，第 3 分钟双精英，第 4 分钟出现 20 秒妖潮，最后 30 秒精英统领登场。</p><p>小怪气血提高 20%，精英提高 30%。统领的金币掉落翻倍。首领有 10 万气血，技能范围更大，伤害提高 20%，连招后落下劫印。精英首次召唤等待 12 秒，冷却 28 秒。首领气血降至 70% 时追击加速 15%、技能冷却缩短 20%，降至 35% 时冷却缩短 35% 并解锁绝技。每次转阶段短暂免伤。</p><p>劫印和绝技命中会造成劫伤。前五章的常规招式仅在绝境时附带劫伤，从五庄观起全程附带。受劫伤后 4 秒内无法回血，再受劫伤会额外增加气血上限 10% 的基础伤害，并刷新持续时间。踏云步反击可立即解除。复活不受影响。从白骨岭起，狂暴后首领还会施展双重劫印。先离开内圈，待内圈变青后折返，或直接冲出外圈。困难胜利时，本局总金币额外增加 80%，含章节加成。</p></article>' +
       '<article><b>五重天劫</b><p>困难通关后，点击地图上的「天劫」逐重挑战。每章单独记录最高重数，可随时重玩困难或已通关的重数。每重继承之前的机制。天劫额外金币按本重奖励计算，与困难加成不叠加。疾行精英移速提高 30%，雷鸣精英召雷，铁甲精英减伤 30%。劫伤期间也无法通过升级回血。</p><p>一、二重为本章关卡图标添加铜饰、银饰。任意关通过三、四重，永久解锁金莲佛光、流光佛珠。五重通关获得本章降妖称号。十八关全部五重通关后，解锁「旃檀功德佛」称号与法相。外观自动生效，不改变属性。</p></article>' +
       '<article><b>自动选敌</b><p>首领战中，普攻、追魂、弹射和落印会先打能近身攻击唐僧的小怪。多只贴身时，先打气血最低的。解围后优先锁定射程内的首领，双王同时在射程内时先打较近的一位。首领离开普攻范围后，普攻会优先清理残血小怪。</p></article>' +
       '<article><b>降妖破阵</b><p>首领战满 2 分钟后开始计数。每击杀 20 只小怪，扣除首领最大气血的 1%。护法和连锁爆炸的击杀也计入，双王共用一条血量，只扣一次。</p></article>';
@@ -1371,6 +1382,14 @@
       else if (!state.bossSpawned && !state.lotus) say($("stageLabel").textContent);
     }
     var walked=movePlayer(dt); updateLotus(dt);
+    if (!state.hard && !state.bossSpawned) {
+      for (const at of [120,240]) {
+        if (previousTime < at && state.time >= at) {
+          spawnEnemy("elite");
+          say("精英来袭");
+        }
+      }
+    }
     if (state.challenge && !state.bossDefeated) {
       state.challenge.tick(dt);
       if(p.hp<=0){endRun(false);return;}
@@ -1436,7 +1455,7 @@
     var hp=(chapter ? chapter.mobHp : [0,58,72,90][id])+age*.4;
     var speed=(chapter ? chapter.mobSpeed : [0,.58,.62,.64][id])+age*.002;
     if(ranged){hp=Math.round(hp*.72);speed*=1.1;type=rangedTypes[id];}
-    if(elite){hp=Math.round(hp*5);speed*=1.15;}
+    if(elite){hp=Math.round(hp*6);speed*=1.15;}
     if(state.challenge) hp=Math.round(hp*(elite?1.3:1.2*(state.challenge.has("vitality")?1.4:1)));
     if(state.rank)hp=Math.round(hp*(1+state.challenge.config.mob/100));
     // Keep type and atlasKind for the local melee costume, including death poses.
@@ -1776,6 +1795,8 @@
     state.formation = { start:state.time, count:0, hits:0, lastHit:null };
     globalThis.TangAudio?.setScene("boss");
     globalThis.TangAudio?.play("boss");
+    // Scale the attack footprint, leaving cast timing, movement and contact damage alone.
+    state.bossScale = state.hard ? 1.2 : 1.1;
     state.bossSpawned = true; state.hudNext = 0; state.bossEffects = []; state.bossBannerRemaining = 2.35;
     state.enemies.push({
       x: clamp(p.x + (p.x < state.world.width / 2 ? offsetX : -offsetX), 100, state.world.width - 100),
@@ -1834,7 +1855,7 @@
     if (!state.hard) return normal;
     var scale=[1,.8,.65][state.challenge.phase];
     if (boss.skillIndex % 2) return Math.min(.85, normal)*scale;
-    state.doomSeal = { x:state.player.x, y:state.player.y, radius:80, warning:1.35, warningTotal:1.35 };
+    state.doomSeal = { x:state.player.x, y:state.player.y, radius:80*state.bossScale, warning:1.35, warningTotal:1.35 };
     state.hudNext = 0;
     chime([330,247],.18);
     return (boss.hp <= boss.maxHp/2 ? 2.1 : 2.7)*scale;
@@ -1878,36 +1899,41 @@
     faceBoss(e, Math.cos(angle), Math.sin(angle));
     e.cast = { kind: kind, remaining: duration, duration: duration, angle: angle };
     var effect = { owner: e, kind: kind, warning: e.cast.remaining, warningTotal: e.cast.remaining, duration: .3, age: 0, tick: 0, hit: false };
-    if (kind === "windLanes") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.length = volleys[kind].speed*volleys[kind].life; effect.width = 40; effect.lanes = e.hp < e.maxHp / 2 ? 5 : 3; }
+    if (kind === "windLanes") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.length = volleys[kind].speed*volleys[kind].life; effect.lanes = e.hp < e.maxHp / 2 ? 5 : 3; }
     if (kind === "tornado") { effect.x = clamp(p.x - 145, 80, state.world.width - 80); effect.y = clamp(p.y - 110, 100, state.world.height - 80); effect.radius = 48; effect.duration = 5; effect.damage = 12; }
     if (kind === "sandSweep") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.arc = Math.PI * .85; effect.radius = 185; effect.duration = .55; effect.damage = 25; }
     if (kind === "sandPool") { effect.x = p.x; effect.y = p.y; effect.radius = 74; effect.duration = 4; effect.damage = 10; }
     if (kind === "sleeve") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.arc = Math.PI * .65; effect.radius = 260; effect.duration = 2; effect.damage = 28; }
     if (kind === "roots") { effect.x = p.x - 180; effect.y = p.y - 45; effect.radius = 32; effect.duration = .6; effect.damage = 22; }
     if (kind === "rakeSweep") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.radius = 190; effect.arc = Math.PI * .85; effect.duration = .55; effect.damage = 30; }
-    if (kind === "rakeCast") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.length = 420; effect.width = 34; effect.duration = .1; }
+    if (kind === "rakeCast") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.length = 420; effect.duration = .1; }
     if (kind === "slam") { effect.x = e.x; effect.y = e.y; effect.radius = 150; effect.damage = 28; }
     if (kind === "charge") {
       effect.x = e.x; effect.y = e.y; effect.dx = Math.cos(angle); effect.dy = Math.sin(angle);
-      effect.length = 320; effect.width = 86; effect.duration = .7; effect.damage = 24;
+      effect.radius = e.radius; effect.duration = .7; effect.damage = 24;
     }
-    if (kind === "waterbolt") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.radius = 80; }
+    if (kind === "waterbolt") { effect.x = e.x; effect.y = e.y; effect.angle = angle; }
     if (kind === "whirlpool") {
       effect.x = p.x; effect.y = p.y; effect.radius = 72; effect.damage = 10; effect.duration = 3;
+    }
+    if (volleys[kind]) {
+      effect.width = 2 * volleys[kind].radius * state.bossScale;
+    } else {
+      effect.radius *= state.bossScale;
     }
     state.bossEffects.push(effect);
     if (kind === "whirlpool") {
       [-1, 1].forEach(function (side) {
         state.bossEffects.push({ owner: e, kind: kind, warning: 1.3, warningTotal: 1.3, duration: 3, age: 0, tick: 0,
-          x: clamp(p.x + side * 125, 75, state.world.width - 75), y: clamp(p.y + side * 70, 75, state.world.height - 75), radius: 72, damage: 10 });
+          x: clamp(p.x + side * 125, 75, state.world.width - 75), y: clamp(p.y + side * 70, 75, state.world.height - 75), radius: effect.radius, damage: 10 });
       });
     }
     if (kind === "tornado") state.bossEffects.push(Object.assign({},effect,{
       x:clamp(p.x + 145,80,state.world.width - 80), y:clamp(p.y + 110,100,state.world.height - 80),
       reverse:true
     }));
-    if (kind === "sandPool" && e.hp < e.maxHp / 2) [-1, 1].forEach(function (side) { state.bossEffects.push({ owner: e, kind: kind, warning: duration + .3, warningTotal: duration + .3, duration: 4, age: 0, tick: 0, x: clamp(p.x + side * 150, 80, state.world.width - 80), y: clamp(p.y + side * 70, 100, state.world.height - 80), radius: 74, damage: 12 }); });
-    if (kind === "roots") for (var root = 1; root < 5; root++) { var wait = duration + root * .18; state.bossEffects.push({ owner: e, kind: kind, warning: wait, warningTotal: wait, duration: .6, age: 0, tick: 0, hit: false, x: clamp(p.x - 180 + root * 90, 45, state.world.width - 45), y: clamp(p.y + (root % 2 ? 45 : -45), 90, state.world.height - 45), radius: 32, damage: 22 }); }
+    if (kind === "sandPool" && e.hp < e.maxHp / 2) [-1, 1].forEach(function (side) { state.bossEffects.push({ owner: e, kind: kind, warning: duration + .3, warningTotal: duration + .3, duration: 4, age: 0, tick: 0, x: clamp(p.x + side * 150, 80, state.world.width - 80), y: clamp(p.y + side * 70, 100, state.world.height - 80), radius: effect.radius, damage: 12 }); });
+    if (kind === "roots") for (var root = 1; root < 5; root++) { var wait = duration + root * .18; state.bossEffects.push({ owner: e, kind: kind, warning: wait, warningTotal: wait, duration: .6, age: 0, tick: 0, hit: false, x: clamp(p.x - 180 + root * 90, 45, state.world.width - 45), y: clamp(p.y + (root % 2 ? 45 : -45), 90, state.world.height - 45), radius: effect.radius, damage: 22 }); }
     state.hudNext = 0;
   }
   function updateBossEffects(dt) {
@@ -1933,7 +1959,7 @@
           eachShot(fx,(spec,x,y,angle)=>{
             const shot={kind:spec.kind,owner:fx.owner,x,y,warning:0,age:0,
               vx:Math.cos(angle)*spec.speed,vy:Math.sin(angle)*spec.speed,
-              duration:spec.life,radius:spec.radius,damage:spec.damage};
+              duration:spec.life,radius:fx.width/2,damage:spec.damage};
             if(spec.kind==="bolt")shot.trail=[];
             else shot.angle=angle;
             spawned.push(shot);
@@ -1947,7 +1973,7 @@
         if (fx.kind === "rakeSweep") {
           for (var tooth=0;tooth<9;tooth++) {
             var a=fx.angle+fx.arc*(tooth/8-.5);
-            for (var j=0;j<3;j++) burstPixel(fx.x+Math.cos(a)*178,fx.y+Math.sin(a)*178,j?"#d99553":"#ffed9c",125);
+            for (var j=0;j<3;j++) burstPixel(fx.x+Math.cos(a)*(fx.radius-12),fx.y+Math.sin(a)*(fx.radius-12),j?"#d99553":"#ffed9c",125);
           }
         }
         fx.hit = true;
@@ -2001,7 +2027,7 @@
         e.y = clamp(e.y + fx.dy * 460 * activeTime, 80, state.world.height - 64);
         faceBoss(e, fx.dx, fx.dy); e.moving = true;
         e.walkDistance = (e.walkDistance || 0) + Math.hypot(e.x - startX, e.y - startY);
-        if (segmentDistance(state.player, startX, startY, e.x, e.y) < e.radius + state.player.radius) damagePlayer(fx.damage,true);
+        if (segmentDistance(state.player, startX, startY, e.x, e.y) < fx.radius + state.player.radius) damagePlayer(fx.damage,true);
       } else if (fx.kind === "bolt") {
         var oldX = fx.x, oldY = fx.y;
         fx.trail = fx.trail || []; fx.trail.push({ x: oldX, y: oldY }); if (fx.trail.length > 9) fx.trail.shift();
@@ -3170,7 +3196,7 @@
       cue.track(u=>({
         x:clamp(fx.x+fx.dx*460*fx.duration*u,64,state.world.width-64),
         y:clamp(fx.y+fx.dy*460*fx.duration*u,80,state.world.height-64)
-      }),fx.owner.radius,1-fx.warning/fx.warningTotal,32);
+      }),fx.radius,1-fx.warning/fx.warningTotal,32);
     }else{
         var d=Math.hypot(fx.owner.x-fx.x,fx.owner.y-fx.y);
         ctx.translate(fx.owner.x,fx.owner.y);ctx.rotate(Math.atan2(fx.dy,fx.dx));
@@ -3975,7 +4001,7 @@
         case "waterbolt": case "rakeCast": case "windLanes": {
           const cue=SkillCues(ctx,quietMotion),u=1-fx.warning/fx.warningTotal;
           eachShot(fx,(spec,x,y,angle)=>{
-            cue.flight({x:screenX(x),y:screenY(y)},angle,spec.speed*spec.life,spec.radius,u);
+            cue.flight({x:screenX(x),y:screenY(y)},angle,spec.speed*spec.life,fx.width/2,u);
           });
           break;
         }

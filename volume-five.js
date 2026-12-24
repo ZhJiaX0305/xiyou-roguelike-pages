@@ -66,18 +66,18 @@ var FifthVolume=(function(){
         origin:point(boss),owner:boss,target:point(p),marks:[]};
       const a=f.angle=Math.atan2(p.y-boss.y,p.x-boss.x);
       if(kind==="goldHook"){
-        f.reach=dist(boss,p)+112;f.radius=hard?44:37;
+        f.reach=dist(boss,p)+112;f.radius=(hard?44:37)*s.bossScale;
         f.travel=Math.max(.49,f.reach/650);f.end=delay+2*f.travel+.24;
         f.head=point(boss);f.returnHit={};
       }else if(kind==="wellLock"){
-        f.lockAt=1.65;f.radius=hard?78:66;
+        f.lockAt=1.65;f.radius=(hard?78:66)*s.bossScale;
         f.lock={x:p.x+dx*108,y:p.y+dy*48};
         s.paths?.objective(f.lock,p);
       }else if(kind==="sting"){
-        f.count=hard?4:3;f.radius=55;
+        f.count=hard?4:3;f.radius=55*s.bossScale;
         f.end=delay+(f.count-1)*.81+.38;
       }else if(kind==="chord"){
-        f.horizontal=alt;f.width=hard?35:30;
+        f.horizontal=alt;f.width=(hard?35:30)*s.bossScale;
         const center=alt?p.y:p.x;
         for(let j=0;j<(hard?3:2);j++){
           const lines=[];
@@ -87,18 +87,18 @@ var FifthVolume=(function(){
         f.end=f.marks.at(-1).at+.37;
       }else if(kind==="shelter"){
         f.dir=dx;f.rock={x:p.x+dx*61,y:p.y+dy*62};
-        f.cover={x:f.rock.x+dx*69,y:f.rock.y};
+        f.cover={x:f.rock.x+dx*69,y:f.rock.y,halfWidth:69/s.bossScale,halfHeight:51/s.bossScale};
       }else if(kind==="fanLeaf"){
-        f.radius=36;f.dir=dy;
+        f.radius=36*s.bossScale;f.dir=dy;
         f.start=p.y-dy*152;f.y=f.start;
         for(let i=-4;i<=4;i++)f.marks.push({x:p.x+i*154});
         f.end=delay+1.92;
       }else if(kind==="cudgel"){
-        f.radius=90;f.end=delay+1.28;
+        f.radius=90*s.bossScale;f.shardRadius=25*s.bossScale;f.end=delay+1.28;
         for(let i=0;i<8;i++)f.marks.push({angle:a+tau*i/8,...point(p)});
       }else{
         f.fan={x:p.x+dx*132,y:p.y+dy*(alt?73:32)};
-        f.radius=45;
+        f.radius=45/s.bossScale;
       }
       boss.moving=false;face(boss,p.x-boss.x,p.y-boss.y);
       boss.skillIndex++;boss.cast={kind,duration:delay,remaining:delay};
@@ -163,8 +163,8 @@ var FifthVolume=(function(){
           break;
         case "shelter":
           if(t>=0){
-            const behind=(p.x-f.rock.x)*f.dir;
-            hit(f,behind<0||behind>138||Math.abs(p.y-f.rock.y)>51);
+            const c=f.cover;
+            hit(f,Math.abs(p.x-c.x)>c.halfWidth||Math.abs(p.y-c.y)>c.halfHeight);
           }
           break;
         case "fanLeaf":
@@ -179,7 +179,7 @@ var FifthVolume=(function(){
             hit(f,dist(f.target,p)<=f.radius);
             for(const m of f.marks){
               Object.assign(m,polar(f.target,m.angle,55+t*242));
-              if(dist(m,p)<=25)hit(m,true,14);
+              if(dist(m,p)<=f.shardRadius)hit(m,true,14);
             }
           }
           break;
@@ -311,8 +311,8 @@ var FifthVolume=(function(){
         const x=camera.x+(i*277+(quiet?0:f.age*430*f.dir)+2100)%(canvas.width+200)-100;
         path([x-110*f.dir,y+6,x-22*f.dir,y,x,y-9,x-4*f.dir,y-17,x-17*f.dir,y-13],t<0?"#c5ffddac":"#edffed",t<0?3:7);
       }
-      ctx.fillStyle="#116e5ec4";ctx.fillRect(c.x-69,c.y-51,138,102);
-      ctx.lineWidth=4;ctx.strokeStyle="#87ffbf";ctx.strokeRect(c.x-69,c.y-51,138,102);
+      ctx.fillStyle="#116e5ec4";ctx.fillRect(c.x-c.halfWidth,c.y-c.halfHeight,2*c.halfWidth,2*c.halfHeight);
+      ctx.lineWidth=4;ctx.strokeStyle="#87ffbf";ctx.strokeRect(c.x-c.halfWidth,c.y-c.halfHeight,2*c.halfWidth,2*c.halfHeight);
       for(let a=-1;a<=1;a++){
         const x=c.x+33*a;
         path([x-7*f.dir,c.y-14,x+6*f.dir,c.y,x-7*f.dir,c.y+14],"#adffbc",5);
@@ -352,9 +352,9 @@ var FifthVolume=(function(){
       const q=f.target;
       if(t<0){
         for(const m of f.marks)
-          cue.flight(polar(q,m.angle,55),m.angle,(f.end-f.delay)*242,25,1+t/f.delay);
+          cue.flight(polar(q,m.angle,55),m.angle,(f.end-f.delay)*242,f.shardRadius,1+t/f.delay);
       }else{
-        if(t<.45)ring(q.x,q.y,90+t*130,"#ffda72",6);
+        if(t<.45)ring(q.x,q.y,f.radius+t*130,"#ffda72",6);
         for(const m of f.marks){
           ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.angle);
           path([-6,-18,-63,0,-6,18],"#f35a28a1");path([-6,-11,-45,0,-6,11],"#ffc532");

@@ -49,8 +49,7 @@ var ThirdVolume = (function () {
       // A safe tile is always within walking distance, even in a corner.
       const dx=p.x<world.width/2?1:-1,dy=p.y<world.height/2?1:-1;
       if(kind==="mirror"||kind==="lotusFire"){
-        const r=hard?49:58;
-        f.radius=r;
+        f.radius=(hard?49:58)/s.bossScale;
         f.safe={x:p.x+dx*104,y:p.y+dy*(alternate?65:-15)};
         f.safe.y=clamp(f.safe.y,86,world.height-45);
         if(kind==="mirror"){
@@ -60,21 +59,21 @@ var ThirdVolume = (function () {
           s.paths?.objective(f.decoy,p,f.safe);
         }
       }else if(kind==="claw"){
-        f.radius=57;f.count=hard?4:3;
+        f.radius=57*s.bossScale;f.count=hard?4:3;
         f.end=delay+(f.count-1)*.72+.42;
       }else if(kind==="lance"){
         f.angle=Math.atan2(p.y-boss.y,p.x-boss.x);
-        f.width=31;
+        f.width=31*s.bossScale;
         f.angles=[f.angle];
         if(hard)f.angles.push(f.angle-.84,f.angle+.84);
       }else if(kind==="tide"){
-        f.gap=p.x+dx*(hard?112:94);f.radius=hard?53:66;
+        f.gap=p.x+dx*(hard?112:94);f.radius=(hard?53:66)/s.bossScale;
         if(s.paths)f.gap=s.paths.opening(f.gap,p);
         f.dir=p.y<world.height/2?-1:1;
         f.start=p.y-f.dir*174;f.y=f.start;
         f.end=delay+1.94;
       }else{
-        f.radius=hard?105:90;
+        f.radius=(hard?105:90)*s.bossScale;
       }
       chime([[262,392,523],[392,494,659],[196,147,110]][row],.36);
     }

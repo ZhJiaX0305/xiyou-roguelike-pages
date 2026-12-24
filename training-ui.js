@@ -36,7 +36,7 @@ window.TrainingUI = (function () {
       case "merit":return change("功德加成",0,5,"%");
       case "refresh":return change("每局刷新",2,1," 次");
       case "luck":return change("幸运",0,1)+" · 提升品质与掉率";
-      case "summonLevel":return change("助战时长",5,.5," 秒");
+      case "summonLevel":return change("助战时长",5,.1," 秒");
       case "allyPower":return change("护法伤害加成",0,5,"%");
       case "allyGuard":return change("助战时唐僧减伤",0,3,"%");
       default:return specials[item.id];

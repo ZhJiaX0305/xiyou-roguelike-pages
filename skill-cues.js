@@ -111,7 +111,7 @@ function SkillCues(c,quiet) {
     c.save();c.beginPath();c.rect(x,y,w,h);
     if(safe){
       if(r){c.moveTo(safe.x+r,safe.y);c.arc(safe.x,safe.y,r,0,tau);}
-      else c.rect(safe.x-69,safe.y-51,138,102);
+      else c.rect(safe.x-safe.halfWidth,safe.y-safe.halfHeight,2*safe.halfWidth,2*safe.halfHeight);
     }
     c.clip("evenodd");
     c.globalAlpha*=t<0?.17+.13*unit(1+t/delay):.48*unit(1-t/.31);

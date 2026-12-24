@@ -154,6 +154,13 @@ window.HardMode = (function(){
     // Telegraph geometry is also used for collision. Time is always simulation time.
     function mark(kind,q,delay,r,damage,options={}){
       const f={kind,...pt(q),age:-delay,delay,r,damage,life:.32,ink:color,...options};
+      // Weather and elite lightning are independent of the boss. For travelling
+      // rings expand the band itself, preserving the timing of each crossing.
+      if(!f.weather){
+        if(kind==="ring")f.halfWidth=20*s.bossScale;
+        else if(kind==="haven")f.r/=s.bossScale;
+        else f.r*=s.bossScale;
+      }
       run.hazards.push(f);
       return f;
     }
@@ -315,7 +322,7 @@ window.HardMode = (function(){
       const o=position(f),d=dist(o,q);
       if(f.kind==="haven")return radius(f)-d;
       if(f.kind==="annulus")return Math.max(f.inside-d,d-f.r);
-      if(f.kind==="ring")return Math.abs(d-radius(f))-20;
+      if(f.kind==="ring")return Math.abs(d-radius(f))-f.halfWidth;
       if(f.kind==="line"){
         const u=Math.cos(f.a),v=Math.sin(f.a);
         const t=clamp((q.x-o.x)*u+(q.y-o.y)*v,f.to?0:-1300,f.to?dist(o,f.to):1300);
@@ -522,8 +529,8 @@ window.HardMode = (function(){
             cue.flight(f.reverse?pt(center,a,reach):center,a+(f.reverse?Math.PI:0),reach,4,u);
           }
         }
-        arc(radius,outline,active?42:9);
-        arc(radius,ink,active?35:5);
+        arc(radius,outline,active?2*f.halfWidth+2:9);
+        arc(radius,ink,active?2*f.halfWidth-5:5);
         arc(radius,light,4,-tau/4,tau*(u-.25));
         c.rotate(t*.55);rays(24,radius,light,active?18:9);
       }else if(f.kind==="haven"){

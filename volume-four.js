@@ -65,28 +65,29 @@ var FourthVolume=(function(){
       if(kind==="rain"){
         // Either seal is reachable first on foot. Never put a seal behind the world edge.
         f.marks=[{x:p.x+dir*102,y:p.y},{x:p.x,y:p.y+side*102}];
-        f.radius=42;
+        f.radius=42/s.bossScale;
       }else if(kind==="skyBolt"){
-        f.radius=61;f.end=delay+1.6+.38;
+        f.radius=61*s.bossScale;f.end=delay+1.6+.38;
       }else if(kind==="blades"){
-        f.angle=aim;f.spread=.48;f.reach=306;
+        f.angle=aim;f.spread=.48;f.reach=306*s.bossScale;
       }else if(kind==="pot"){
-        f.radius=74;f.outer=164;
+        f.radius=74*s.bossScale;f.outer=164/s.bossScale;
       }else if(kind==="hammer"){
-        f.radius=hard?94:79;
-        f.outer=f.radius+103;f.echo=delay+(hard?1.04:1.23);
+        f.radius=(hard?94:79)*s.bossScale;
+        f.outer=f.radius+103*s.bossScale;f.echo=delay+(hard?1.04:1.23);
         f.end=f.echo+.48;
       }else if(kind==="fracture"){
-        f.width=hard?43:34;
+        f.width=(hard?43:34)*s.bossScale;
         f.angle=boss.skillIndex%4===3?tau/8:0;
         if(f.angle)f.hint="直移";
       }else if(kind==="hoop"){
         // Escape through the marked sector before the ring snaps closed.
         f.angle=Math.atan2(side,dir);
         f.spread=hard?.42:.64;
-        f.radius=hard?112:96;
+        f.radius=(hard?112:96)*s.bossScale;
+        f.outer=f.radius+75*s.bossScale;
       }else if(kind==="rush"){
-        f.width=46;
+        f.width=46*s.bossScale;
         const x=clamp(p.x+Math.cos(aim)*128,48,world.width-48);
         const y=clamp(p.y+Math.sin(aim)*128,86,world.height-48);
         f.to={x,y};
@@ -147,7 +148,7 @@ var FourthVolume=(function(){
           impact(f,d<f.radius||d>f.outer);
         }else if(f.kind==="hoop"){
           const through=x*Math.cos(f.angle)+y*Math.sin(f.angle)>=d*Math.cos(f.spread);
-          impact(f,d<f.radius||(!through&&d<f.radius+75));
+          impact(f,d<f.radius||(!through&&d<f.outer));
         }else{
           impact(f,d<=f.radius);
           if(f.age>=f.echo)impact(f.target,d>f.radius&&d<=f.outer);
@@ -204,8 +205,8 @@ var FourthVolume=(function(){
       path([m.x,m.y,n.x,n.y],"#95fffbb0",3);
       for(const q of f.marks){
         const col=q.lit?"#65ffd5":"#ffda61";
-        disc(q.x,q.y,42,42,"#181e3bca");
-        seal(q,42,q.lit?1:Math.min(1,f.age/f.delay),col);
+        disc(q.x,q.y,f.radius,f.radius,"#181e3bca");
+        seal(q,f.radius,q.lit?1:Math.min(1,f.age/f.delay),col);
         ctx.save();ctx.translate(q.x,q.y);
         if(q.lit)path([-17,0,-6,13,18,-14],"#bfffe5",6);
         else{
@@ -292,8 +293,8 @@ var FourthVolume=(function(){
       const r=f.radius,lo=f.spread,hi=tau-lo;
       ctx.save();ctx.translate(f.target.x,f.target.y);ctx.rotate(f.angle);
       cue.area({x:0,y:0},r,t,f.delay);
-      cue.area({x:0,y:0},r+75,t,f.delay,r,Math.PI,Math.PI-lo);
-      ring(0,0,r+75,"#ffd877",2,lo,hi);
+      cue.area({x:0,y:0},f.outer,t,f.delay,r,Math.PI,Math.PI-lo);
+      ring(0,0,f.outer,"#ffd877",2,lo,hi);
       for(const [w,c] of [[16,"#632914"],[12,"#ffb624"],[4,"#fff6ac"]])ring(0,0,r,c,w,lo,hi);
       for(let j=0;j<17;j++){
         const a=mix(lo,hi,j/16);

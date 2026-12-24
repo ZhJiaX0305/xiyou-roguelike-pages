@@ -99,6 +99,8 @@ var SecondVolume = (function () {
       const warning=delays[index];
       fx={index,kind:kinds[index],owner,age:0,warning,warningTotal:warning,
         end:[1.55,2.4,0,2.05,2.8,2.85][index],marks:[],target:point(p)};
+      // Moon measures its safe passage. All other spells measure the damaging area.
+      fx.radius=index===2 ? 66/s.bossScale : [68,56,0,39,36,68][index]*s.bossScale;
       s.bossEffects=[fx]; s.hudNext=0;
       owner.cast={kind:fx.kind,duration:warning,remaining:warning};
       if(index===0){
@@ -146,18 +148,18 @@ var SecondVolume = (function () {
       f.warning=Math.max(0,f.warningTotal-t);
       if(f.owner.cast)f.owner.cast.remaining=f.warning;
       if(f.kind==="masks"){
-        if(t>=1.55)strike(f,Math.abs(p.x-f.x)<=68,22);
+        if(t>=1.55)strike(f,Math.abs(p.x-f.x)<=f.radius,22);
       }else if(f.kind==="bones"){
         for(let j=0;j<3;j++){
           const age=t-j*.75;
           if(age<0)continue;
           const m=f.marks[j] ??= point(p);
-          if(age>=.9)strike(m,distance(m,p)<=56,14);
+          if(age>=.9)strike(m,distance(m,p)<=f.radius,14);
         }
       }else if(f.kind==="moon"){
         f.y=f.start+f.dir*190*Math.max(0,t-1.35);
         if(t>=1.35 && (f.y-p.y)*f.dir>=0){
-          strike(f,Math.abs(p.x-f.x)>66,24);
+          strike(f,Math.abs(p.x-f.x)>f.radius,24);
           f.end=Math.min(f.end,t+.9);
         }
       }else if(f.kind==="stars"){
@@ -165,7 +167,7 @@ var SecondVolume = (function () {
           if(t<j*1.05)continue;
           const m=f.marks[j] ??= {...point(p),a:j?-.78:.78};
           const lateral=(p.x-m.x)*Math.sin(m.a)-(p.y-m.y)*Math.cos(m.a);
-          if(t>=(j?2.05:1.05))strike(m,Math.abs(lateral)<=39,18);
+          if(t>=(j?2.05:1.05))strike(m,Math.abs(lateral)<=f.radius,18);
         }
       }else if(f.kind==="gourd"){
         if(!f.locked){
@@ -178,7 +180,7 @@ var SecondVolume = (function () {
         f.block=along(silver)>0&&across(silver)<=28;
         f.length=t>=2.8&&f.block?along(silver):3000;
         if(t>=2.8&&!f.fired){
-          strike(f,along(p)>=0 && along(p)<f.length && across(p)<=36,24);
+          strike(f,along(p)>=0 && along(p)<f.length && across(p)<=f.radius,24);
           if(f.block)interrupt();
         }
       }else if(f.kind==="thunder"){
@@ -186,9 +188,9 @@ var SecondVolume = (function () {
           f.target=point(p);
           f.locked=t>=1.8;
         }
-        f.block=distance(f.target,boss)<=68;
+        f.block=distance(f.target,boss)<=f.radius;
         if(t>=2.85&&!f.fired){
-          strike(f,distance(f.target,p)<=68,26);
+          strike(f,distance(f.target,p)<=f.radius,26);
           if(f.block)interrupt();
         }
       }
@@ -277,10 +279,10 @@ var SecondVolume = (function () {
       if(f.index===1){
         f.marks.forEach((q,j)=>{
           const age=t-j*.75;
-          cue.area(q,56,age-.9,.9);
+          cue.area(q,f.radius,age-.9,.9);
           if(age<.9){
             mask(q.x,q.y,true,.65);
-          }else spikes(q.x,q.y,56,age-.9);
+          }else spikes(q.x,q.y,f.radius,age-.9);
           if(!quiet && j===2 && boss.hp<=boss.maxHp/2 && age>.9){
             const u=clamp((age-.9)/.5,0,1);
             star(q.x+(p.x-q.x)*u,q.y-195*u,15,"#6afffc");
@@ -289,7 +291,7 @@ var SecondVolume = (function () {
         return;
       }
       const top=camera.y;
-      cue.lane({x:f.x,y:top-2},Math.PI/2,canvas.height+4,68,t-f.warningTotal,f.warningTotal,false);
+      cue.lane({x:f.x,y:top-2},Math.PI/2,canvas.height+4,f.radius,t-f.warningTotal,f.warningTotal,false);
       const y=clamp(f.y,camera.y+58,camera.y+canvas.height-54);
       for(const x of f.lanes){
         const real=x===f.x;
@@ -302,7 +304,7 @@ var SecondVolume = (function () {
         }
         mask(x,y,real,1.12);
       }
-      if(f.fired)for(let v=0;v<world.height+80;v+=78)spikes(f.x,v,66,t-1.55);
+      if(f.fired)for(let v=0;v<world.height+80;v+=78)spikes(f.x,v,f.radius,t-1.55);
     }
     function lantern(x,y){
       oval(x,y,14,17,"#ac202d","#60213c");
@@ -318,20 +320,20 @@ var SecondVolume = (function () {
           if(age>.44)return;
           const len=Math.hypot(world.width,world.height);
           const start={x:m.x-len*Math.cos(m.a),y:m.y-len*Math.sin(m.a)};
-          cue.lane(start,m.a,2*len,39,age,j?1:1.05,false);
+          cue.lane(start,m.a,2*len,f.radius,age,j?1:1.05,false);
           if(age>=0)star(m.x,m.y,85,"#fff8a6");
         });
         return;
       }
       const front=f.y;
       if(f.warning>0){
-        cue.wave(front,f.dir,190*(f.end-f.warningTotal),f.x,66,t/f.warningTotal,world);
+        cue.wave(front,f.dir,190*(f.end-f.warningTotal),f.x,f.radius,t/f.warningTotal,world);
         for(let x=40;x<world.width;x+=96) {
           if(Math.abs(x-f.x)>84)lantern(x,front-30*f.dir);
         }
       }
-      ctx.fillStyle="#6dffcc26";ctx.fillRect(f.x-66,camera.y,132,canvas.height);
-      for(const [start,end] of [[0,f.x-66],[f.x+66,world.width]]){
+      ctx.fillStyle="#6dffcc26";ctx.fillRect(f.x-f.radius,camera.y,2*f.radius,canvas.height);
+      for(const [start,end] of [[0,f.x-f.radius],[f.x+f.radius,world.width]]){
         ctx.save();ctx.translate(0,front);ctx.scale(1,f.dir);
         ["#fffde1","#ffd66a","#fc813c","#f24d4977","#ff614030"].forEach((color,i)=>{
           line(start,-i*5,end,-i*5,color,5);
@@ -344,7 +346,7 @@ var SecondVolume = (function () {
         }
         ctx.restore();
       }
-      for(const x of [f.x-66,f.x+66]){
+      for(const x of [f.x-f.radius,f.x+f.radius]){
         line(x,camera.y,x,camera.y+canvas.height,"#613932",5);
         line(x,camera.y,x,camera.y+canvas.height,"#fff4a1",2);
         star(x,front,24,"#ffcf4c");
@@ -368,9 +370,9 @@ var SecondVolume = (function () {
       const q=f.target, other=f.index===4?silver:boss;
       if(f.index===4){
         const len=f.block?(silver.x-boss.x)*Math.cos(f.angle)+(silver.y-boss.y)*Math.sin(f.angle):f.length;
-        cue.lane(boss,f.angle,len,36,t-f.warningTotal,f.warningTotal,false);
+        cue.lane(boss,f.angle,len,f.radius,t-f.warningTotal,f.warningTotal,false);
       }else{
-        cue.area(q,68,t-f.warningTotal,f.warningTotal);
+        cue.area(q,f.radius,t-f.warningTotal,f.warningTotal);
         for(let j=0;j<7;j++){
           const u=q.x+Math.cos(j*tau/7)*48,v=q.y+Math.sin(j*tau/7)*48;
           if(f.fired){
