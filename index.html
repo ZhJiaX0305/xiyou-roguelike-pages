@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/pixel/crown-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/pixel/crown-32.png">
   <link rel="preload" as="image" href="./assets/pixel/runtime/tang-sanzang.webp">
-  <link rel="stylesheet" href="./style.css?rev=3e0aeb48b761221e">
+  <link rel="stylesheet" href="./style.css?rev=bde231073eb5da46">
   <link rel="stylesheet" href="./chapter-hud.css?rev=7222efa3273567dd">
 </head>
 <body>
@@ -253,7 +253,8 @@
       </div>
       <div id="eventLine" role="timer" class="hidden"></div>
       <canvas id="gameCanvas" width="720" height="1120"></canvas>
-      <div class="control-hint"><span>方向键 / WASD 移动　空格闪避　Q 助战　Esc 暂停</span><b>拖动走位 · 自动攻击</b></div>
+      <div id="movePad" aria-hidden="true" hidden><i id="moveKnob"></i></div>
+      <div class="control-hint"><span>方向键 / WASD 移动　空格闪避　Q 助战　Esc 暂停</span><b>按住任意位置拖动摇杆 · 松手停止</b></div>
       </div>
       <div class="skill-bar">
         <div class="tally">降妖<b id="kills">0</b></div>
@@ -366,6 +367,6 @@
   <script src="./training-ui.js?rev=481a95033a709c18"></script>
   <script src="./hard-mode.js?rev=327065e991329f3d"></script>
   <script src="./game-audio.js?rev=7287bdf247b5a7f5" data-bank-src="./audio-bank.js?rev=d8aef6c63c0ad22e"></script>
-  <script src="./app.js?rev=3fd74a4d438ee98d"></script>
+  <script src="./app.js?rev=dd7e93e3381b4920"></script>
 </body>
 </html>

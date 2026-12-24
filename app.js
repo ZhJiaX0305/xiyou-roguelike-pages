@@ -563,7 +563,7 @@
         return '<article><i aria-hidden="true" class="pixel-icon icon-' + s.id + '"></i><b>' + s.name + '</b><p>' + s.desc + '</p></article>';
       });
     }
-    return '<article><b>闯关要诀</b><p>拖动、移动鼠标或按方向键走位，唐僧会自动出招。踏云步沿移动方向闪避，基础冷却 4 秒。在踏云步的 320 毫秒无敌时间内挡下首领技能，可反击其最大气血的 3%。</p>' +
+    return '<article><b>闯关要诀</b><p>按住战场任意位置，拖动摇杆走位，松手即停。也可移动鼠标或按方向键，唐僧会自动出招。踏云步沿移动方向闪避，基础冷却 4 秒。在踏云步的 320 毫秒无敌时间内挡下首领技能，可反击其最大气血的 3%。</p>' +
       '<p>开门见佛可额外获得一次开局选技。首次降妖自动收取经验并获得一次顿悟。开局 30 秒后，每分钟出现一朵金莲。12 秒内靠近可吸取全场经验，本局攻击力提高 15%。坚持 5 分钟迎战首领，击败首领方可过关。</p></article>' +
       '<article><b>因果金币</b><p>近战和远程小怪各有 27% 的概率掉落 5 金币，未掉落时没有金币。幸运每升一级，掉率增加千分之五，满级为 37%。金币自动飞入右上角，无需拾取。</p><p>每过三章，小怪金币的结算加成提高 10%，最高 50%。首领奖励从 100 金币起，每章增加 10。每章首次通关另得 100～350 金币。战败保留本局所得，主动退出则放弃。</p></article>' +
       '<article><b>远程妖怪与精英</b><p>开局前 10 秒和前 6 只常规小怪只刷近战。此后远程小怪占比为 30%，到 1 分 40 秒升至 35%，3 分 20 秒起为 40%。场上远程小怪达到上限后改刷近战。</p><p>蓝色血条的妖怪会停下瞄准。金色进度沿红线推进，走满就发射。看到红线后横移，飞弹不会追踪。连续发射两次后，它会靠近唐僧。首领登场后，普通小怪每秒刷新一只。普通模式下，首领战满 20 秒后，首领可从金色法阵召唤精英，冷却 45 秒，场上最多一只。</p><p>金色血条标记精英，每关的精英都有独特外形和招式。看到招式名后，让唐僧的双脚离开红色区域。踏云步能躲避，八戒的击退能打断施法。每招最多命中一次，击败精英可得 10～15 金币。习得点石成金后，有 20% 的概率翻倍。</p></article>' +
@@ -900,7 +900,6 @@
       openCamp("memory", c.relic);
     });
   });
-  $("summonBtn").addEventListener("click", summonWukong);
   $("skillsBtn").addEventListener("click", openSkills);
   $("closeSkillsBtn").addEventListener("click", closeSkills);
   $("pauseBtn").addEventListener("click", togglePause);
@@ -916,23 +915,74 @@
     if (action==="share") shareResult();
   });
 
-  function setPointer(e, active) { if (!fighting()) return; var rect = canvas.getBoundingClientRect(); var point = e.touches ? e.touches[0] : e; input.x = (point.clientX - rect.left) * canvas.width / rect.width; input.y = (point.clientY - rect.top) * canvas.height / rect.height; input.pointer = active; }
-  canvas.addEventListener("mousedown", function (e) { setPointer(e, true); });
-  canvas.addEventListener("mousemove", function (e) { setPointer(e, true); });
+  function setMouseTarget(e) {
+    if (!fighting() || stick) return;
+    var rect = canvas.getBoundingClientRect();
+    input.x = (e.clientX - rect.left) * canvas.width / rect.width;
+    input.y = (e.clientY - rect.top) * canvas.height / rect.height;
+    input.pointer = true;
+  }
+  canvas.addEventListener("mousedown", setMouseTarget);
+  canvas.addEventListener("mousemove", setMouseTarget);
   canvas.addEventListener("mouseup", function () { input.pointer = false; });
   canvas.addEventListener("mouseleave", function () { input.pointer = false; });
-  canvas.addEventListener("touchstart", function (e) { e.preventDefault(); setPointer(e, true); }, { passive: false });
-  canvas.addEventListener("touchmove", function (e) { e.preventDefault(); setPointer(e, true); }, { passive: false });
-  canvas.addEventListener("touchend", function (e) { e.preventDefault(); input.pointer = false; }, { passive: false });
-
-  canvas.addEventListener("touchcancel",clearMotion);
+  // Touch directions are measured in CSS pixels, independent of camera and canvas scale.
+  var stick = null, pad = $("movePad"), knob = $("moveKnob");
+  var stickRadius = 34, stickDeadZone = 3;
+  function placePad() {
+    pad.style.transform = "translate(" + (stick.x-stick.left) + "px," + (stick.y-stick.top) + "px)";
+  }
+  function releaseStick() {
+    if (!stick) return;
+    stick = null;
+    pad.hidden = true;
+  }
+  function movingFinger(e) {
+    if (!stick) return;
+    for (var i=0; i<e.changedTouches.length; i++) {
+      if (e.changedTouches[i].identifier === stick.id) return e.changedTouches[i];
+    }
+  }
+  canvas.addEventListener("touchstart", function (e) {
+    e.preventDefault();
+    if (!fighting() || stick) return;
+    var point = e.changedTouches[0], bounds = pad.parentElement.getBoundingClientRect();
+    input.pointer = false;
+    stick = {id:point.identifier, x:point.clientX, y:point.clientY, dx:0, dy:0, left:bounds.left, top:bounds.top};
+    placePad();
+    knob.style.transform = "none";
+    pad.hidden = false;
+  }, {passive:false});
+  canvas.addEventListener("touchmove", function (e) {
+    e.preventDefault();
+    var point = movingFinger(e);
+    if (!point) return;
+    var dx = point.clientX-stick.x, dy = point.clientY-stick.y;
+    var distance = Math.hypot(dx,dy);
+    // Let the base follow long swipes so reversing never requires retracing the swipe.
+    if (distance > stickRadius) {
+      dx *= stickRadius/distance;
+      dy *= stickRadius/distance;
+      stick.x = point.clientX-dx;
+      stick.y = point.clientY-dy;
+      placePad();
+    }
+    stick.dx = distance < stickDeadZone ? 0 : dx;
+    stick.dy = distance < stickDeadZone ? 0 : dy;
+    knob.style.transform = "translate(" + stick.dx + "px," + stick.dy + "px)";
+  }, {passive:false});
+  function endTouch(e) {
+    if (movingFinger(e)) releaseStick();
+  }
+  canvas.addEventListener("touchend",endTouch);
+  canvas.addEventListener("touchcancel",endTouch);
   function resizeField(keepInput) {
     if (!canvas.clientWidth || !canvas.clientHeight) return;
     var aspect = canvas.clientWidth / canvas.clientHeight;
     var width = clamp(830 * Math.sqrt(aspect), 550, 1740);
     var height = Math.min(1500, width / aspect);
     canvas.width = Math.round(height * aspect); canvas.height = Math.round(height);
-    if (!keepInput) input.pointer = false;
+    if (!keepInput) { input.pointer = false; releaseStick(); }
     if (state) {
       var sceneArt=tileScenes[state.chapter] && tileScenes[state.chapter].art;
       // A full-field scene still uses the chapter's character art and effects.
@@ -954,7 +1004,7 @@
       state.camera.y=Math.round(state.camera.y);
     }
   }
-  function clearMotion() { input.keys = {}; input.pointer = false; }
+  function clearMotion() { input.keys = {}; input.pointer = false; releaseStick(); }
   function fighting() {
     return state && state.running && !state.leveling && !state.paused && !state.inspecting && !state.bossDefeated;
   }
@@ -962,7 +1012,9 @@
     var p = state.player, keys = input.keys || {};
     var x = +(keys.KeyD || keys.ArrowRight || 0) - (keys.KeyA || keys.ArrowLeft || 0);
     var y = +(keys.KeyS || keys.ArrowDown || 0) - (keys.KeyW || keys.ArrowUp || 0);
-    if (!x && !y && input.pointer) {
+    if (!x && !y && stick) {
+      x = stick.dx; y = stick.dy;
+    } else if (!x && !y && input.pointer) {
       x = input.x + state.camera.x - p.x; y = input.y + state.camera.y - p.y;
       if (Math.hypot(x,y) < 9) return null;
     }
@@ -1121,7 +1173,17 @@
       if (e.code === "KeyQ" && !e.repeat) summonWukong();
     });
   }
-  $("dashBtn").addEventListener("click",dash);
+  function bindBattleAction(button, action) {
+    button.addEventListener("click",action);
+    // A second finger may not generate a click while the first is dragging.
+    button.addEventListener("touchstart",function (e) {
+      if (!stick) return;
+      e.preventDefault();
+      action();
+    }, {passive:false});
+  }
+  bindBattleAction($("dashBtn"),dash);
+  bindBattleAction($("summonBtn"),summonWukong);
   $("buildPills").addEventListener("click",openSkills);
   $("resumeBtn").addEventListener("click",togglePause);
   $("leaveBtn").addEventListener("click",function(){
@@ -1192,7 +1254,7 @@
     if(!Number.isInteger(rank) || rank<0 || rank>maxRank(chapter) || (rank&&!hard)){
       say("先通关本章上一重挑战。");return;
     }
-    input.keys = {}; input.pointer = false;
+    clearMotion();
     if(state && state.sceneArt && state.sceneArt.release && state.chapter!==chapter)state.sceneArt.release();
     if(window.MountainArt){
       var theme=tileScenes[chapter] && tileScenes[chapter].theme;
@@ -2212,6 +2274,7 @@
       state.enemies.forEach(function(m){if(m.ranged){m.aim=null;m.firedPath=null;}if(m.eliteMove)finishEliteMove(m,false);});
       globalThis.TangAudio?.setScene(null);
       globalThis.TangAudio?.play("slam");
+      clearMotion();
       state.bossDefeated = true; state.bossEffects = []; hide($("bossBanner"));
     }
     var p = state.player;
@@ -4176,6 +4239,7 @@
 
   function endRun(win) {
     if (!state || !state.running) return;
+    clearMotion();
     if (state.coinFlight) state.coinFlight.clear();
     $("toast").classList.remove("show"); state.running = false; cancelAnimationFrame(raf);
     settleCoins(win);
