@@ -47,6 +47,7 @@ var FourthVolume=(function(){
     // A handoff preserves HP, formation counter, projectiles and the one kill reward.
     function handoff(next){
       clear();phase=next;boss.type=names[next];boss.skillIndex=0;
+      api.bossMusic?.(next + 1);
       boss.skillTimer=1.4;boss.attack=1.3;boss.actionRemaining=0;
       spray(boss,20);popup(names[next]+" 接阵",p.x,p.y-100,hue());
       chime([392,523,784],.33);

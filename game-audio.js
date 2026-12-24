@@ -27,7 +27,7 @@
   const sfx = channel("effects", "tangquan-audio", "on");
   const music = channel("music", "tangquan-music", sfx.enabled ? "on" : "off");
   let context, score, effects, samples, playing, loading;
-  let scene = "road", generation = 0;
+  let scene = { name: "road", chapter: 0 }, generation = 0;
   const voices = new Set(), last = new Map();
 
   // Keep the audio context tied to the user's gesture, even if the bank
@@ -87,8 +87,29 @@
     loss:    ["loss", .26, .85, 1]
   };
 
-  function decode(key) {
-    const raw = atob(bank[key]), data = new Uint8Array(raw.length);
+  // One small script per chapter works offline as well as on Pages. Keep only
+  // the current chapter in memory and share its request across boss handoffs.
+  let cachedChapter, chapterPromise;
+  function chapterScore(chapter) {
+    if (chapter === cachedChapter) return chapterPromise;
+    cachedChapter = chapter;
+    chapterPromise = new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = bank.chapters[chapter - 1];
+      script.onload = script.onerror = () => {
+        script.remove();
+        if (script.score) resolve(script.score);
+        else {
+          if (cachedChapter === chapter) cachedChapter = null;
+          reject(new Error("关卡配乐未加载"));
+        }
+      };
+      document.head.appendChild(script);
+    });
+    return chapterPromise;
+  }
+  function decode(key, source = bank) {
+    const raw = atob(source[key]), data = new Uint8Array(raw.length);
     for (let i = 0; i < raw.length; i++) data[i] = raw.charCodeAt(i);
     return context.decodeAudioData(data.buffer);
   }
@@ -122,20 +143,30 @@
     if (!context || !bank) return;
     fade(score, music.enabled ? .47 * music.volume / defaultVolume : 0, .16);
     fade(effects, sfx.enabled ? sfx.volume / defaultVolume : 0, .03);
-    if (playing && (!scene || (!music.enabled && playing.name !== scene))) transition(null);
-    if (!music.enabled || !scene || playing?.name === scene || loading === scene) return;
-    // Decode just the requested loop. A late menu decode must never replace
-    // combat music after a quick click on Start.
-    const name = loading = scene;
-    decode(name).then(buffer => {
-      if (name !== scene || !music.enabled || playing?.name === name) return;
+    if (playing && (!scene || (!music.enabled && playing.scene !== scene))) transition(null);
+    if (!music.enabled || !scene || playing?.scene === scene || loading === scene) return;
+    loading = scene;
+    playLoop(scene);
+  }
+  async function playLoop(request) {
+    const current = () => request === scene && music.enabled;
+    try {
+      const pack = request.chapter ? await chapterScore(request.chapter) : bank;
+      if (!current()) return;
+      const buffer = await decode(request.name, pack);
+      if (!current()) return;
       const source = context.createBufferSource(), volume = context.createGain();
       source.buffer = buffer;
       source.loop = true;
       source.connect(volume).connect(score);
-      transition({ name, source, volume });
-    }).catch(() => console.warn("配乐解码失败", name))
-      .finally(() => { if (loading === name) loading = null; });
+      transition({ scene: request, source, volume });
+    } catch (error) {
+      if (!current()) return;
+      console.warn("配乐播放失败", request.chapter, request.name, error);
+      if (request.chapter) setScene("road");
+    } finally {
+      if (loading === request) loading = null;
+    }
   }
   function clearVoices() {
     generation++;
@@ -143,9 +174,11 @@
     for (const voice of voices) voice.stop();
     voices.clear();
   }
-  function setScene(name) {
-    if (name !== scene && name !== "rush") clearVoices();
-    scene = name;
+  function setScene(name, chapter = 0) {
+    if (name !== (scene?.name ?? null) || chapter !== (scene?.chapter ?? 0)) {
+      if (name === null || name === "road" || name === "fight" || name === "boss") clearVoices();
+      scene = name ? { name, chapter } : null;
+    }
     mix();
   }
   function unlock() {

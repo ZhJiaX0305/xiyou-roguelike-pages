@@ -1314,9 +1314,10 @@
     if (window.CoinArt && canvas.clientWidth && !quietMotion) state.coinFlight = CoinArt.create(game, canvas, $("runCoins"), () => globalThis.TangAudio?.play("coin"));
     if (chapter >= 7) state.volume = (chapter >= 16 ? FifthVolume : chapter >= 13 ? FourthVolume : chapter >= 10 ? ThirdVolume : SecondVolume).create(state, {
       ctx:ctx, canvas:canvas, quiet:quietMotion, popup:popup, chime:chime, burst:burstPixel, hurt:damagePlayer,
-      health:drawPixelHealthBar, scale:depthScale, face:faceBoss, recovery:bossRecovery
+      health:drawPixelHealthBar, scale:depthScale, face:faceBoss, recovery:bossRecovery,
+      bossMusic: phase => globalThis.TangAudio?.setScene("boss" + phase, chapter)
     });
-    globalThis.TangAudio?.setScene("fight");
+    globalThis.TangAudio?.setScene("fight", chapter);
     globalThis.TangAudio?.play("sweep");
     if (canvas.clientWidth) { prepareScene(chapter); resizeField(); }
     if (!canvas.clientWidth || !canvas.clientHeight) {
@@ -1367,7 +1368,7 @@
     var p = state.player, previousTime = state.time;
     state.time += dt;
     if (previousTime < STAGE_DURATION / 2 && state.time >= STAGE_DURATION / 2 && state.time < STAGE_DURATION && !state.bossSpawned) {
-      globalThis.TangAudio?.setScene("rush");
+      globalThis.TangAudio?.setScene("rush", state.chapter);
     }
     if (state.skillNotice && state.time-state.skillNotice.time >= 1.9) state.skillNotice = null;
     state.hurtTimer = Math.max(0, (state.hurtTimer || 0) - dt);
@@ -1797,7 +1798,7 @@
     const chaseFactor = 1.10;
     const baseSpeed = newer ? newer.bossSpeed : pig ? 1.11 : water ? .72 : 1.18;
     state.formation = { start:state.time, count:0, hits:0, lastHit:null };
-    globalThis.TangAudio?.setScene("boss");
+    globalThis.TangAudio?.setScene("boss", state.chapter);
     globalThis.TangAudio?.play("boss");
     // Scale the attack footprint, leaving cast timing, movement and contact damage alone.
     state.bossScale = state.hard ? 1.2 : 1.1;
