@@ -303,7 +303,7 @@ window.HardMode = (function(){
       }
       if(u.age>=u.end){
         for(const e of [boss,boss.twin].filter(Boolean))e.cast=null;
-        run.special=null;boss.skillTimer=1.3;nextSpecial=s.time+10;
+        run.special=null;boss.skillTimer=1;nextSpecial=s.time+10;
         s.hudNext=0;
       }
     }

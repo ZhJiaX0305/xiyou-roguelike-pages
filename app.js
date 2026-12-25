@@ -1889,17 +1889,18 @@
       if (!quietMotion) for (var i=0;i<24;i++) burstPixel(p.x,p.y-32,"#fff098",155);
     }
   }
-  // Apply exactly one reduction to the original gap, including in the final
-  // phase. Hard encounters use a short link followed by a longer seal window.
+  // Round the base cooldown only. Enraged bosses can recover in under a second.
   function bossRecovery(boss, normal) {
     const enraged = state.fury?.enraged() ?? (state.hard ? state.challenge.phase > 0 : boss.hp <= boss.maxHp / 2);
     const scale = !enraged ? 1 : state.rank ? .15 : state.hard ? .30 : .50;
-    if (!state.hard) return normal * scale;
-    if (boss.skillIndex % 2) return Math.min(.85, normal)*scale;
-    state.doomSeal = { x:state.player.x, y:state.player.y, radius:80*state.bossScale, warning:1.35, warningTotal:1.35 };
-    state.hudNext = 0;
-    chime([330,247],.18);
-    return 2.7 * scale;
+    const seal = state.hard && boss.skillIndex % 2 === 0;
+    const base = state.hard ? (seal ? 2 : 1) : Math.max(1, Math.floor(normal));
+    if (seal) {
+      state.doomSeal = { x:state.player.x, y:state.player.y, radius:80*state.bossScale, warning:1.35, warningTotal:1.35 };
+      state.hudNext = 0;
+      chime([330,247],.18);
+    }
+    return base * scale;
   }
   function updateDoomSeal(dt) {
     var seal = state.doomSeal;

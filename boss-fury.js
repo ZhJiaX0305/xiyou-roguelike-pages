@@ -139,16 +139,18 @@ var BossFury = (function(){
         }
         if(f.age>=f.end){
           f.owner.cast=null;run.active=null;s.hudNext=0;
-          boss.skillTimer=Math.max(1.05,boss.skillTimer-f.age);
+          boss.skillTimer=Math.max(1,boss.skillTimer-f.age);
           next=s.time+(boss.twin?6:13);
         }
         return;
       }
       if(lastForm!==boss.type){
-        lastForm=boss.type;next=s.time+1;
+        // The handoff happened in the previous frame, after tick(). Both
+        // cooldowns must count this frame so the queued rage cast goes first.
+        lastForm=boss.type;next=s.time-dt+1;
       }
       if(!enraged() || s.volume?.changing?.())return;
-      if(s.time<next || boss.cast || boss.twin?.cast || s.eliteCall.gate || s.doomSeal ||
+      if(s.time+1e-8<next || boss.cast || boss.twin?.cast || s.eliteCall.gate || s.doomSeal ||
         s.challenge?.special || s.challenge?.guard>0 || s.volume?.stunned?.() ||
         s.challenge?.hazards.some(m=>m.kind==="annulus") ||
         s.bossEffects.some(m=>m.warning>0 || m.kind==="charge" || m.kind==="sleeve"))return;

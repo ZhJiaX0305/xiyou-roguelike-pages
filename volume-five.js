@@ -47,7 +47,7 @@ var FifthVolume=(function(){
       // Preserve hits, target identity, formation progress and the single health pool.
       clear();phase=3;
       api.bossMusic?.(2);
-      boss.type=titles[phase];boss.skillIndex=0;boss.skillTimer=1.5;
+      boss.type=titles[phase];boss.skillIndex=0;boss.skillTimer=1;
       boss.attack=1.3;boss.actionRemaining=0;boss.speed=1.23*(boss.chaseFactor??1);
       particles(boss,"#ffcd68",24);
       popup("牛魔王夺扇 · 当心混铁棍",p.x,p.y-106,"#ffdf83");
