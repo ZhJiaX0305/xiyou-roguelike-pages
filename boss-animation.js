@@ -79,12 +79,140 @@ var BossAnimation = (function () {
         return {atlas:"pig-combat",row:1,frame:frameIndex(1+progress*3),action:"attack"};
       return { atlas: kind + "-combat", row: e.action === "hurt" ? 2 : 1, frame: frameIndex(progress * 4), action: e.action };
     }
+    if (e.boss && e.chapter===1 && e.moving) return stonePose(e);
     if (kind === "pig" && e.moving) {
       var stride = Math.floor((e.walkDistance || 0) / 5) % 16;
       return {atlas:"pig-walk", row:frameIndex(e.facing), frame:Math.floor(stride/4), stride:stride, action:"walk"};
     }
     return { atlas: kind + "-walk", row: e.facing || 0, frame: e.moving ? Math.floor((e.walkDistance || 0) / 10) % 4 : 0, action: e.moving ? "walk" : "idle" };
   }
+  // The first cell in each row is the neutral stance. The old raised soles
+  // are kicks, and the two back-view poses both lift the same foot.
+  function stonePose(e) {
+    const dir=frameIndex(e.facing), distance=(e.walkDistance||0)%80;
+    const stride=Math.floor(distance/5);
+    const dx=e.walkX ?? [0,1,0,-1][dir], dy=e.walkY ?? [1,0,-1,0][dir];
+    function foot(index) {
+      const t=(distance/40+index)%2, swing=Math.max(0,t-1);
+      // Walk back relative to the hip while planted. Ease forward only in
+      // the air, matching the ground velocity at takeoff and touchdown.
+      const advance=20-40*t + 80*swing*swing*(3-2*swing);
+      return {x:dx*advance,y:dy*advance,lift:9*Math.sin(Math.PI*swing),phase:t};
+    }
+    return {atlas:"stone-walk",row:dir,action:"walk",frame:Math.floor(stride/4),
+      stride,feet:[foot(0),foot(1)]};
+  }
+
+  // Cut rigid parts once in neutral-frame coordinates. Share the right
+  // profile for both lateral directions so the near fist covers the thigh.
+  const stoneParts=[];
+  let stoneBuffer;
+  function cutStone(atlas,dir) {
+    const f=atlas.data.frames[dir*4], side=dir===1, rear=dir===2;
+    function crop(points,cell=f) {
+      const layer=document.createElement("canvas");
+      layer.width=cell.w;layer.height=cell.h;
+      const c=layer.getContext("2d");
+      c.beginPath();
+      for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
+      c.closePath();c.clip();
+      c.drawImage(atlas.image,cell.x,cell.y,cell.w,cell.h,0,0,cell.w,cell.h);
+      return layer;
+    }
+    const mirror=p=>p.map((n,i)=>i%2?n:301-n);
+    const leg=[91,187,118,187,120,209,130,224,129,241,114,250,82,251,68,245,66,231,72,206];
+    const shoe=[59,267,76,244,119,244,130,255,135,295,45,295,45,269];
+    const arm=[0,113,48,116,82,140,74,156,68,160,65,189,74,205,68,228,48,244,0,244];
+    const hem=[0,0,301,0,301,124,245,145,224,150,211,142,214,187,185,191,183,208,
+      171,225,169,260,150,278,132,260,130,225,119,212,118,191,87,187,92,142,77,150,56,145,0,124];
+    if(side){
+      const step=atlas.data.frames[5];
+      return {
+        body:crop([0,0,241,0,241,135,196,150,194,194,182,213,179,242,157,242,151,255,141,258,127,245,
+          136,199,100,193,86,161,69,150,36,142,0,125]),
+        arms:[crop([214,144,220,140,267,149,267,215,218,214,203,198,207,172],step),
+          crop([0,128,44,120,77,135,87,161,100,177,99,185,114,193,121,207,120,227,109,237,79,249,59,249,39,237,0,173])],
+        shoes:[crop([129,265,160,261,183,251,199,250,206,263,234,268,234,292,121,292,129,261]),
+          crop([22,258,48,251,83,252,99,258,114,274,114,292,11,292,11,262])],
+        knees:[crop([110,226,117,199,137,184,158,180,182,189,196,205,200,227,180,233,143,245,126,241],step)]
+      };
+    }
+    if(rear)shoe[5]=248;
+    return {body:crop(hem),arms:[crop(arm),crop(mirror(arm))],
+      shoes:[crop(shoe),crop(mirror(shoe))],knees:[crop(leg),crop(mirror(leg))]};
+  }
+
+  function drawStoneWalk(ctx,atlas,p,scale,zoom) {
+    const side=p.row%2===1, dir=side?1:p.row, flip=p.row===3?-1:1;
+    const f=atlas.data.frames[dir*4], unit=1/(scale*zoom);
+    const art=stoneParts[dir] || (stoneParts[dir]=cutStone(atlas,dir));
+    if(!stoneBuffer){
+      stoneBuffer=document.createElement("canvas");
+      stoneBuffer.width=400;stoneBuffer.height=384;
+    }
+    const c=stoneBuffer.getContext("2d"), wave=p.stride*Math.PI/8;
+    c.clearRect(0,0,400,384);c.save();c.imageSmoothingEnabled=false;
+    c.translate(200,330);c.scale(flip,1);
+    const bob=Math.round(5*Math.cos(2*wave-Math.PI/4));
+    const sway=side?0:Math.round(-5*Math.sin(wave));
+    const arm=Math.round((side?15:5)*Math.cos(wave));
+    const draw=(part,x,y)=>c.drawImage(part,Math.round(x),Math.round(y));
+    const X=-Math.round(f.anchorX)+sway,Y=-f.h+bob;
+    function rock(x,y,w,h,color) {
+      c.fillStyle=color;c.beginPath();c.ellipse(x,y,w,h,0,0,2*Math.PI);c.fill();
+    }
+    function leg(i) {
+      const foot=p.feet[i], near=i===1;
+      const hip=side?(near?-22:22):(near?49:-49);
+      const ankle=(side?(near?-7:7):(near?59:-59));
+      const x=Math.round(ankle+flip*foot.x*unit);
+      const floor=Math.round(foot.y*unit)-(side&&!near?14:0);
+      const y=floor-Math.round(foot.lift*unit);
+      const knee=Math.round((x+hip+sway)/2+(side?foot.lift:0));
+      const ky=Math.round(.57*(y-bob))-74+bob;
+      rock(x,floor,39-foot.lift,5,"#28132255");
+      // Each ankle overlaps the knee. The belt masks the tops of both legs.
+      rock(hip+sway,-84+bob,36,34,"#261523");
+      rock(knee,ky,37,36,"#311a2c");
+      rock(Math.round((knee+x)/2),Math.round((ky+y-26)/2),33,35,"#392032");
+
+      if(side){
+        draw(art.knees[0],knee-153,ky-210);
+      }else{
+        draw(art.knees[i],knee-(near?200:101),ky-219);
+      }
+      draw(art.shoes[i],x-(side?(near?63:177):(near?210:91)),y-f.h);
+      if(foot.phase<.30){
+        const age=foot.phase/.30;
+        c.fillStyle="rgba(255,202,122,"+(.68*(1-age))+")";
+        for(const sign of [-1,1]){
+          c.fillRect(x+sign*Math.round(38+age*19),floor-Math.round(11*Math.sin(age*3)),5,4);
+          c.fillRect(x+sign*Math.round(30+age*14),floor-3,8,3);
+        }
+      }
+    }
+    if(side){
+      rock(X+187,Y+169,28,26,"#231321");
+      rock(X+189,Y+170,24,22,"#482338");
+      draw(art.arms[0],X-24-arm,Y+24);
+      rock(X+72,Y+161,34,35,"#392032");
+    }
+    leg(0);leg(1);
+    draw(art.body,X,Y);
+    if(side){
+      c.translate(X+53,Y+132);c.rotate(-arm/102);
+      draw(art.arms[1],-53,-132);
+    }
+    else{
+      const swing=dir===2?arm:-arm;
+      draw(art.arms[0],X+Math.round(arm*.5),Y+swing);
+      draw(art.arms[1],X+Math.round(arm*.5),Y-swing);
+    }
+    c.restore();
+    ctx.drawImage(stoneBuffer,0,0,400,384,-Math.round(200*scale),-Math.round(330*scale),
+      Math.round(400*scale),Math.round(384*scale));
+  }
+
   // The original raised-knee poses alternate two kicks. Keep the carrying pose
   // anchored at the sash, and animate the two wrapped boots independently.
   // Coordinates refer to the first cell of each row of pig-walk.webp.
@@ -179,7 +307,7 @@ var BossAnimation = (function () {
   // Combat crops sometimes include the rake teeth at ground level.
   // Anchor on the stance, excluding the weapon from the foot position.
   var pigStance = [110,117,111,130, 139,67,105,100, 139,121,118,114];
-  function draw(e, ctx, height, quiet) {
+  function draw(e, ctx, height, quiet, zoom=1) {
     if(!e.boss && !e.companion && !e.mobDeath && typeof MobDirections!=="undefined"){
       if(MobDirections.draw(e,ctx,height,quiet))return true;
       // Recover in the original directional stance. Do not turn sideways on hit.
@@ -208,6 +336,10 @@ var BossAnimation = (function () {
     if (!f || !(f.w > 0) || !(f.h > 0) || !(atlas.data.nominalHeight > 0)) return false;
     var scale = height / atlas.data.nominalHeight;
     ctx.save(); ctx.imageSmoothingEnabled = false;
+    if (selected.atlas==="stone-walk" && selected.action==="walk") {
+      drawStoneWalk(ctx,atlas,selected,scale,zoom);
+      ctx.restore();return true;
+    }
     if (selected.stride !== undefined) {
       drawPigWalk(ctx,atlas,selected,scale);
       ctx.restore(); return true;

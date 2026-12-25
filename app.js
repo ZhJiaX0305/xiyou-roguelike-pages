@@ -2416,6 +2416,7 @@
       step=Math.min(step,d);
       if(!step)return;
     }
+    if(e.boss && e.chapter===1){e.walkX=dx/d;e.walkY=dy/d;}
     e.x+=dx/d*step;e.y+=dy/d*step;
     e.walkDistance=(e.walkDistance||0)+step;e.moving=step>0;
     faceBoss(e,dx,dy);
@@ -4175,7 +4176,7 @@
     ctx.fillStyle = "rgba(15,10,18,.35)";
     ctx.beginPath(); ctx.ellipse(0, 1, 47, 12, 0, 0, Math.PI * 2); ctx.fill();
     if(state.sceneArt) (state.sceneArt.guardian || MountainArt.vajra)(ctx,state,e,quietMotion);
-    var drawn = BossAnimation.draw(e, ctx, guardianHeight, quietMotion);
+    var drawn = BossAnimation.draw(e, ctx, guardianHeight, quietMotion, bossZoom);
     ctx.restore();
 
     return drawn;
