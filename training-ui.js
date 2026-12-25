@@ -10,7 +10,7 @@ window.TrainingUI = (function () {
     summonLevel:"cool",allyPower:"staff",allyGuard:"guard"
   };
   var specials = {
-    revive:"每局首次受到致命伤时，恢复 30% 最大气血，无敌 1.5 秒。",
+    revive:"每局首次受到致命伤时，恢复 30% 最大气血，无敌 1 秒。",
     opening:"每局开场额外选一次技能，不消耗修为。",
     four:"升级时从 3 选 1 变为 4 选 1。",
     double:"击败精英时，20% 概率获得双倍金币。",

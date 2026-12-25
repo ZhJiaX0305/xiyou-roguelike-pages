@@ -330,7 +330,7 @@
     var texts = {
       staff: "每 2 秒横扫，额外造成 " + Math.round(20 * m) + "% 攻击力伤害，范围 +" + Math.round(15 * m) + "（首次自带 40% 伤害、60 范围）。",
       beads: "每 2 秒额外发射 1 枚青色追魂佛珠，自动转弯寻敌。追魂伤害 +" + Math.round(30 * m) + "% 攻击力、索敌范围 +" + Math.round(40 * m) + "（首次自带 100% 伤害、360 范围）；受技能冷却影响。",
-      robe: "护体每 0.5 秒对周围敌人增加 " + Math.round(15 * m) + "% 攻击力伤害；不抵挡受伤。",
+      robe: "护体每 1 秒对周围敌人增加 " + Math.round(15 * m) + "% 攻击力伤害；不抵挡受伤。",
       sutra: "每 7 秒向附近敌人落印，范围伤害增加 " + Math.round(180 * m) + "% 攻击力。",
       fist: "普通攻击间隔再缩短 " + percentChange(.78, m) + "%。",
       blast: "击杀有 25% 概率爆炸，爆炸伤害增加 " + Math.round(70 * m) + "% 攻击力。",
@@ -586,7 +586,7 @@
         return '<article><i aria-hidden="true" class="pixel-icon icon-' + s.id + '"></i><b>' + s.name + '</b><p>' + s.desc + '</p></article>';
       });
     }
-    return '<article><b>闯关要诀</b><p>按住战场任意位置，拖动摇杆走位，松手即停。也可移动鼠标或按方向键，唐僧会自动出招。踏云步沿移动方向闪避，基础冷却 4 秒。首领技能即将命中时按踏云步。若在 0.3 秒无敌时间内挡下招式，唐僧会自动反击，基础伤害为首领最大气血的 3%。每次闪避最多反击一次。提前离开攻击范围不会触发。</p>' +
+    return '<article><b>闯关要诀</b><p>按住战场任意位置，拖动摇杆走位，松手即停。也可移动鼠标或按方向键，唐僧会自动出招。踏云步沿移动方向闪避，基础冷却 4 秒。首领技能即将命中时按踏云步。若在 1 秒无敌时间内挡下招式，唐僧会自动反击，基础伤害为首领最大气血的 3%。每次闪避最多反击一次。提前离开攻击范围不会触发。</p>' +
       '<p>开门见佛可额外获得一次开局选技。首次降妖自动收取经验并获得一次顿悟。开局 30 秒后，每分钟出现一朵金莲。12 秒内靠近可吸取全场经验，本局攻击力提高 15%。坚持 5 分钟迎战首领，击败首领方可过关。</p></article>' +
       '<article><b>因果金币</b><p>近战和远程小怪各有 27% 的概率掉落 5 金币，未掉落时没有金币。幸运每升一级，掉率增加千分之五，满级为 37%。金币自动飞入右上角，无需拾取。</p><p>可升级的修行首级均为 100 金币。上限 10 级的项目费用逐级翻倍。金刚不坏和福缘深厚最后一级各需 10 万金币，师徒同心最后一级需 100 万金币。回春心经、踏云无踪、慧根深种升满分别共需 15000、30000、10000 金币。特殊修行按标价一次习得。</p><p>每过三章，小怪金币的结算加成提高 10%，最高 50%。首领奖励从 100 金币起，每章增加 10。每章首次通关另得 100～350 金币。战败保留本局所得，主动退出则放弃。</p></article>' +
       '<article><b>远程妖怪与精英</b><p>普通和困难模式从第四关起，近战和远程小怪逐关增强，首领登场前也会刷得更快。天劫沿用各重难度的独立加成。</p><p>开局前 10 秒和前 6 只常规小怪只刷近战。此后远程小怪占比为 30%，到 1 分 40 秒升至 35%，3 分 20 秒起为 40%。场上远程小怪达到上限后改刷近战。</p><p>蓝色血条的妖怪会停下瞄准。金色进度沿红线推进，走满就发射。看到红线后横移，飞弹不会追踪。连续发射两次后，它会靠近唐僧。首领登场后，普通小怪每秒刷新一只。普通模式下，第 2 分钟和第 4 分钟各出现一只精英。首领战满 20 秒后，若场上没有精英，首领可从金色法阵召唤一只，冷却 45 秒。</p><p>金色血条标记精英，每关的精英都有独特外形和招式。看到招式名后，让唐僧的双脚离开红色区域。踏云步能躲避，八戒的击退能打断施法。每招最多命中一次，击败精英可得 10～15 金币。习得点石成金后，有 20% 的概率翻倍。</p></article>' +
@@ -1054,7 +1054,7 @@
       var a = target ? Math.atan2(p.y-target.y,p.x-target.x) : -Math.PI/2;
       dir = {x:Math.cos(a), y:Math.sin(a)};
     }
-    state.dash = {x:dir.x,y:dir.y,left:.2,guard:.32,countered:false};
+    state.dash = {x:dir.x,y:dir.y,left:.2,guard:1,countered:false};
     state.dashCD = dashInterval(p); state.dashDuration = state.dashCD; state.hudNext=0;
     if (linked(p,bonds[3])) attractAll();
     globalThis.TangAudio?.play("dash");
@@ -1298,7 +1298,7 @@
     }
     if (state && state.coinFlight) state.coinFlight.clear();
     hide(menu); hide(result); hide(levelup); hide($("skillsModal")); hide($("pauseOverlay")); hide($("bossBanner")); hide($("bossTrack")); show(game);
-    state = { rank:rank, chapter: chapter, hard:!!hard, build:[], dash:null, dashCD:0, echoes:[], nextLotus:30, flowers:0, lotus:null, rerolls:2, counters:0, companion: selectedCompanion(meta), running: true, paused: false, inspecting: false, luck: meta.luck || 0, time: 0, stage: 0, spawnTimer: 0, spawnCount: 0, hostileShots: [], nextAim: 0, eliteCall: null, attackTimer: 0, soulTimer: 0, soulSequence: 0, sutraTimer: 0, staffTimer: 0, robeTimer: 0, bossSpawned: false, bossDeaths: [], mobDeaths: [], slamImpacts: [], staffSwipes: [], blastBursts: [], sutraSeals: [], waterSplashes: [], shake: null, bossDefeated: false, bossEffects: [], bossBannerRemaining: 0, hurtTimer: 0, wukongFx: 0, summon: null, summonDuration: summonDuration(meta.summonLevel), runCoins: 0, coins: coinLedger(), kills: 0, world: { width: 2200, height: 1800 }, camera: { x: 740, y: 620 }, particles: [], bullets: [], gems: [], enemies: [], popups: [], player: { facing:0, walkDistance:0, frame:0, x: 1100, y: 900, radius: 20, hp: 100, maxHp: 100, damage: 20, range: 120, speed: 1.8, attackRate: 0.58, cooldown: 1, pickup: 78, xp: 0, xpNeed: 14, level: 1, xpRate: 1, projectileSpeed: 9, projectiles: 1, spread: 0.12, armor: 0, regen: 0, lifesteal: 0, bounces: 0, focusTarget: null, focusStacks: 0, merit: meta.wukong ? 0 : 0, meritRate: 1, summonReady: meta.wukong, summoned: false, skills: {}, skillPower: {}, skillHistory: {}, pierce: 0 } };
+    state = { rank:rank, chapter: chapter, hard:!!hard, build:[], dash:null, dashCD:0, echoes:[], nextLotus:30, flowers:0, lotus:null, rerolls:2, counters:0, companion: selectedCompanion(meta), running: true, paused: false, inspecting: false, luck: meta.luck || 0, time: 0, stage: 0, spawnTimer: 0, spawnCount: 0, hostileShots: [], nextAim: 0, eliteCall: null, attackTimer: 0, soulTimer: 0, soulSequence: 0, sutraTimer: 0, staffTimer: 0, robeTimer: 0, bossSpawned: false, bossDeaths: [], mobDeaths: [], slamImpacts: [], staffSwipes: [], blastBursts: [], sutraSeals: [], waterSplashes: [], shake: null, bossDefeated: false, bossEffects: [], bossBannerRemaining: 0, hurtTimer: 0, wukongFx: 0, summon: null, summonDuration: summonDuration(meta.summonLevel), runCoins: 0, coins: coinLedger(), kills: 0, world: { width: 2200, height: 1800 }, camera: { x: 740, y: 620 }, particles: [], bullets: [], gems: [], enemies: [], popups: [], player: { facing:0, walkDistance:0, frame:0, x: 1100, y: 900, radius: 20, hp: 100, maxHp: 100, damage: 20, range: 120, speed: 1.8, attackRate: 1, cooldown: 1, pickup: 78, xp: 0, xpNeed: 14, level: 1, xpRate: 1, projectileSpeed: 9, projectiles: 1, spread: 0.12, armor: 0, regen: 0, lifesteal: 0, bounces: 0, focusTarget: null, focusStacks: 0, merit: meta.wukong ? 0 : 0, meritRate: 1, summonReady: meta.wukong, summoned: false, skills: {}, skillPower: {}, skillHistory: {}, pierce: 0 } };
     state.paths=tileScenes[chapter]?.art?.paths;
     state.honor=Math.max.apply(null,meta.sky);
     state.buddha=skyComplete();
@@ -1883,7 +1883,7 @@
     if (p.hp <= 0 && state.reviveReady) {
       state.reviveReady = false;
       p.hp = p.maxHp * .3;
-      state.hurtTimer = 0; state.reviveGuard = 1.5;
+      state.hurtTimer = 0; state.reviveGuard = 1;
       say("起死回生 · 恢复 30% 气血");
       globalThis.TangAudio?.play("unlock");
       if (!quietMotion) for (var i=0;i<24;i++) burstPixel(p.x,p.y-32,"#fff098",155);
@@ -2582,7 +2582,7 @@
       case "blast":
         return "击杀时有 25% 概率引爆周围敌人，造成 "+totalBonus(p,id,70,m)+"% 攻击力伤害。";
       case "robe":
-        return "每 "+intervalText(.5*p.cooldown)+" 对近身敌人造成 "+totalBonus(p,id,15,m)+"% 攻击力伤害。袈裟不减伤。";
+        return "每 "+intervalText(p.cooldown)+" 对近身敌人造成 "+totalBonus(p,id,15,m)+"% 攻击力伤害。袈裟不减伤。";
     }
   }
   function cardEffect(p,skill,m) {
@@ -2668,9 +2668,9 @@
   function closeSkills() { globalThis.TangAudio?.play("tap"); hide($("skillsModal")); if (state) state.inspecting = false; input.pointer = false; }
 
   var companionMoves = {
-    wukong:{offset:74,radius:180,interval:.8,lead:.18,recovery:.21,weapon:"gold",base:12,ratio:.8,height:72},
-    bajie:{offset:78,radius:210,interval:1.1,lead:.32,recovery:.32,weapon:"rake",base:18,ratio:1.1,height:76},
-    shaseng:{offset:82,radius:130,interval:.65,lead:.17,recovery:.19,weapon:"crescent",base:16,ratio:.9,height:76}
+    wukong:{offset:74,radius:180,interval:1,lead:.18,recovery:.21,weapon:"gold",base:12,ratio:.8,height:72},
+    bajie:{offset:78,radius:210,interval:1,lead:.32,recovery:.32,weapon:"rake",base:18,ratio:1.1,height:76},
+    shaseng:{offset:82,radius:130,interval:1,lead:.17,recovery:.19,weapon:"crescent",base:16,ratio:.9,height:76}
   };
   function summonWukong() {
     if (!fighting()) return;
@@ -2782,7 +2782,7 @@
     }
     if (p.skills.robe && state.robeTimer <= 0) {
       areaStrikeAt(p.x, p.y, 60, p.damage * totalBonus(p,"robe",15) / 100);
-      state.robeTimer = .5 * p.cooldown;
+      state.robeTimer = p.cooldown;
     }
   }
   function updateStaffSwipes(dt) {
@@ -2834,30 +2834,34 @@
       if (e.hp <= 0) killEnemy(e);
     });
   }
+  function damageWidth(text, crit) { return crit ? 16 * text.length + 20 : 60; }
   function damagePopup(e, amount, crit, color) {
     if (!(amount > 0)) return;
     var text = (crit ? "暴击 −" : "-") + (Math.round(amount) || num(amount));
     var top = state.camera ? state.camera.y + 60 : -Infinity;
     var base = Math.max(top, e.y - (state.sceneArt ? (e.boss ? 165 : 76) : e.radius + 8));
     // Stack hits above the same target before using space to either side.
-    var gap = crit ? 96 : 60, step = base - top < 50 ? 25 : -25;
+    var gap = damageWidth(text,crit);
+    var step = crit ? 34 : 25;
+    if (base - top >= 2 * step) step = -step;
     var left = state.camera && canvas.width ? state.camera.x + gap/2 : -Infinity;
     var right = state.camera && canvas.width ? state.camera.x + canvas.width - gap/2 : Infinity;
-    if (crit) color = "#ffac4c";
+    if (crit) color = "#ff4545";
     for (var offset of [0, -gap, gap]) {
       var x = clamp(e.x + offset,left,right);
       for (var row = 0; row < 3; row++) {
         var y = base + step * row;
         if (!state.popups.some(function (p) {
-          return Math.abs(p.y-y) < 24 && Math.abs(p.x-x) < gap;
-        })) return popup(text,x,y,color);
+          return Math.abs(p.y-y) < (crit || p.crit ? 32 : 24) &&
+            Math.abs(p.x-x) < (gap + damageWidth(p.text,p.crit)) / 2;
+        })) return popup(text,x,y,color,crit);
       }
     }
-    popup(text,clamp(e.x,left,right),base,color);
+    popup(text,clamp(e.x,left,right),base,color,crit);
   }
-  function popup(text, x, y, color) {
+  function popup(text, x, y, color, crit) {
     // updatePopups expires each hit independently, even during large area attacks.
-    state.popups.push({text:text,x:x,y:y,life:.7,color:color});
+    state.popups.push({text:text,x:x,y:y,life:.7,color:color,crit:!!crit});
   }
   function windBurst(x,y,count) {
     if (quietMotion) return;
@@ -4340,7 +4344,9 @@
   function drawPopup(p) {
     var x = Math.round(screenX(p.x)), y = Math.round(screenY(p.y));
     ctx.save(); ctx.globalAlpha = Math.min(1,Math.max(0,p.life*3));
-    ctx.font=(state.sceneArt?"bold 21px ":"bold 18px ")+'"PingFang SC","Microsoft YaHei","Heiti SC","Songti SC",sans-serif'; ctx.textAlign="center";
+    var size = state.sceneArt ? 21 : 18;
+    if (p.crit) size = Math.round(size * 4 / 3);
+    ctx.font="bold " + size + "px " +'"PingFang SC","Microsoft YaHei","Heiti SC","Songti SC",sans-serif'; ctx.textAlign="center";
     if(state.sceneArt){ctx.lineWidth=4;ctx.strokeStyle="#381524";ctx.strokeText(p.text,x,y);}
     ctx.fillStyle="#28172b"; ctx.fillText(p.text,x+1,y+2); ctx.fillStyle=p.color; ctx.fillText(p.text,x,y); ctx.restore();
   }
