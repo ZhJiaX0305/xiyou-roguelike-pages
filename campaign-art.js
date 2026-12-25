@@ -19,12 +19,8 @@ function campaignArt(s,api){
       ctx.fillStyle=ink;ctx.fillRect(x-size,y-1,size*2,3);ctx.fillRect(x-1,y-size,3,size*2);
       ctx.fillStyle="#fff9db";ctx.fillRect(x-2,y-2,4,4);
     }
-    function flame(x,y,h){
-      ctx.save();ctx.translate(x,y);ctx.scale(h/50,h/50);
-      path([-15,0,-19,-14,-11,-10,-7,-33,-2,-25,5,-50,11,-25,9,-16,17,-23,16,-7,11,0],"#ed3916");
-      path([-10,0,-12,-9,-6,-5,3,-34,8,-10,12,-14,10,0],"#ffac27");
-      path([-5,0,2,-18,5,0],"#fff8a3");
-      ctx.restore();
+    function flame(x,y,h,flip=false){
+      BossPixels.draw(ctx,"fire",x,y-h/2,h,flip);
     }
     function seal(q,r,progress,ink){
       disc(q.x,q.y,r,r,ink+"33");

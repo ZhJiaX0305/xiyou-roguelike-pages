@@ -3338,7 +3338,7 @@
     ctx.restore();
   }
   function drawStoneSkill(fx) {
-    var cue=SkillCues(ctx,quietMotion);
+    var cue=SkillCues(ctx,quietMotion,.44);
     ctx.save();ctx.translate(-state.camera.x,-state.camera.y);
     if(fx.kind==="slam"){
       cue.area(fx,fx.radius,fx.warning>0?-fx.warning:fx.age,fx.warningTotal);
@@ -3634,7 +3634,7 @@
     var disc=bossSprite(sand?"sand":"water",frame,72,72,function(g,f){paintPool(g,f,sand);});
     var radius=fx.radius;
     ctx.globalAlpha=.94;ctx.drawImage(disc,-radius,-radius,radius*2,radius*2);
-    SkillCues(ctx,quietMotion).area({x:0,y:0},radius,fx.age,fx.warningTotal);
+    SkillCues(ctx,quietMotion,.28).area({x:0,y:0},radius,fx.age,fx.warningTotal);
     var pulse=Math.max(0,1-fx.tick/(sand ? .7 : .65));
     ctx.globalAlpha=.62+.38*pulse;
     rakeArc(radius,0,Math.PI*2,sand?"#ffc461":"#bbffff",2+2*pulse);
@@ -3741,7 +3741,7 @@
     ctx.save(); ctx.translate(Math.round(screenX(fx.x)), Math.round(screenY(fx.y)));
     if (fx.kind==="rakeSweep") {
       var start=fx.angle-fx.arc/2, end=fx.angle+fx.arc/2;
-      SkillCues(ctx,quietMotion).area({x:0,y:0},fx.radius,fx.warning>0?-fx.warning:fx.age,fx.warningTotal,0,fx.angle,fx.arc/2);
+      SkillCues(ctx,quietMotion,.5).area({x:0,y:0},fx.radius,fx.warning>0?-fx.warning:fx.age,fx.warningTotal,0,fx.angle,fx.arc/2);
       if (!fx.warning) {
         // The entire sector flashes on the damage tick. The receding furrows
         // are cosmetic and never inflict a second hit.
@@ -4126,7 +4126,7 @@
     if (fx.kind==="sandPool") drawPool(fx,true);
     else {
       var sleeve=fx.kind==="sleeve",begin=fx.angle-fx.arc/2,end=fx.angle+fx.arc/2;
-      var cue=SkillCues(ctx,quietMotion);
+      var cue=SkillCues(ctx,quietMotion,.46);
       var t=fx.warning>0?-fx.warning:fx.age;
       if(fx.kind==="roots")cue.area({x:0,y:0},fx.radius,t,fx.warningTotal);
       else {
