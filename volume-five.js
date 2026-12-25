@@ -197,9 +197,11 @@ var FifthVolume=(function(){
         boss.skillTimer=api.recovery(boss, f.hard?2.7:3.65);clear();
       }
     }
+    function changing(){return phase===2&&boss.hp<=boss.maxHp/2;}
     function update(dt){
       if(!boss||boss.dead||s.bossDefeated)return;
-      if(phase===2&&boss.hp<=boss.maxHp/2){change();return;}
+      if(s.fury?.active){updatePools(dt);return;}
+      if(changing()){change();return;}
       stun=Math.max(0,stun-dt);updatePools(dt);
       if(s.eliteCall && s.eliteCall.gate)return;
       if(fx)tick(dt);
@@ -470,7 +472,7 @@ var FifthVolume=(function(){
         else path([x,y,x-2,y+6],"#ffc05eab",2);
       }
     }
-    return {stunned:()=>stun>0,spawn,defeat,update,label,draw,scenery,shadow,bossHeight,actor,control:()=>!!fx||stun>0};
+    return {changing,stunned:()=>stun>0,spawn,defeat,update,label,draw,scenery,shadow,bossHeight,actor,control:()=>!!fx||stun>0};
   }
   return {prepare,create};
 })();

@@ -125,7 +125,7 @@ var ThirdVolume = (function () {
     }
     function update(dt){
       if(!boss||boss.dead||s.bossDefeated)return;
-      if(s.eliteCall && s.eliteCall.gate)return;
+      if(s.fury?.active || s.eliteCall?.gate)return;
       if(fx)tick(dt);
       else if((boss.skillTimer-=dt)<=0){cast();tick(0);}
     }

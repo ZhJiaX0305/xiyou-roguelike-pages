@@ -114,6 +114,9 @@ var BattleUI = (function () {
     if(cast?.kind==="ultimate"){
       name=challenge.title; ink="#ff7793";
       // The ultimate can have several beats, each with a different delay.
+    }else if(cast?.kind==="fury"){
+      name="狂·"+cast.name; ink="#ff5349";
+      if(cast.remaining>0)progress=1-cast.remaining/cast.duration;
     }else if(cast?.remaining>0){
       name=cast.name;
       progress=1-cast.remaining/cast.duration;
@@ -139,7 +142,7 @@ var BattleUI = (function () {
       c.fillStyle=ink;
       c.fillRect(-half-4,-3,6,6); c.fillRect(half-2,-3,6,6);
     }
-    caption(c,name,0,0,24,"#fff1b7","#341229");
+    caption(c,name,0,0,24,cast?.kind==="fury"?"#ffcc88":"#fff1b7","#341229");
     if(progress!==undefined){
       c.fillStyle="#351126"; c.fillRect(-half,15,half*2,7);
       c.fillStyle=ink; c.fillRect(2-half,17,Math.round((half*2-4)*clamp(progress,0,1)),3);

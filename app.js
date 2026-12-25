@@ -592,6 +592,7 @@
       '<p>开门见佛可额外获得一次开局选技。首次降妖自动收取经验并获得一次顿悟。开局 30 秒后，每分钟出现一朵金莲。12 秒内靠近可吸取全场经验，本局攻击力提高 15%。坚持 5 分钟迎战首领，击败首领方可过关。</p></article>' +
       '<article><b>因果金币</b><p>近战和远程小怪各有 27% 的概率掉落 5 金币，未掉落时没有金币。幸运每升一级，掉率增加千分之五，满级为 37%。金币自动飞入右上角，无需拾取。</p><p>可升级的修行首级均为 100 金币。上限 10 级的项目费用逐级翻倍。金刚不坏和福缘深厚最后一级各需 10 万金币，师徒同心最后一级需 100 万金币。回春心经、踏云无踪、慧根深种升满分别共需 15000、30000、10000 金币。特殊修行按标价一次习得。</p><p>每过三章，小怪金币的结算加成提高 10%，最高 50%。首领奖励从 100 金币起，每章增加 10。每章首次通关另得 100～350 金币。战败保留本局所得，主动退出则放弃。</p></article>' +
       '<article><b>远程妖怪与精英</b><p>普通和困难模式从第四关起，近战和远程小怪逐关增强，首领登场前也会刷得更快。天劫沿用各重难度的独立加成。</p><p>开局前 10 秒和前 6 只常规小怪只刷近战。此后远程小怪占比为 30%，到 1 分 40 秒升至 35%，3 分 20 秒起为 40%。场上远程小怪达到上限后改刷近战。</p><p>蓝色血条的妖怪会停下瞄准。金色进度沿红线推进，走满就发射。看到红线后横移，飞弹不会追踪。连续发射两次后，它会靠近唐僧。首领登场后，普通小怪每秒刷新一只。普通模式下，第 2 分钟和第 4 分钟各出现一只精英。首领战满 20 秒后，若场上没有精英，首领可从金色法阵召唤一只，冷却 45 秒。</p><p>金色血条标记精英，每关的精英都有独特外形和招式。看到招式名后，让唐僧的双脚离开红色区域。踏云步能躲避，八戒的击退能打断施法。每招最多命中一次，击败精英可得 10～15 金币。习得点石成金后，有 20% 的概率翻倍。</p></article>' +
+      '<article><b>首领狂暴</b><p>普通模式下首领气血降至一半时解锁专属招式。虎力大仙和铁扇公主会提前交棒，各自在本阶段过半时解锁。困难模式在气血降至 70% 时解锁，天劫从登场起解锁。</p><p>头顶带「狂」的招式会提前标出危险区域。读条结束时第一击落下，后续各处依次结算，每次施法最多命中一次。踩准时机使用踏云步可以反击。</p></article>' +
       '<article><b>困难模式</b><p>普通通关后在地图挑战困难。每局抽取两项劫难，暂停可查看，重试保留本局词条。第 1 分钟精英登场，第 2 分钟远程增援，第 3 分钟双精英，第 4 分钟出现 20 秒妖潮，最后 30 秒精英统领登场。</p><p>小怪气血提高 20%，精英提高 30%。统领的金币掉落翻倍。首领有 10 万气血，技能范围更大，伤害提高 20%，连招后落下劫印。精英首次召唤等待 12 秒，冷却 28 秒。首领气血降至 70% 时追击加速 15%、技能冷却缩短 20%，降至 35% 时冷却缩短 35% 并解锁绝技。每次转阶段短暂免伤。</p><p>劫印和绝技命中会造成劫伤。前五章的常规招式仅在绝境时附带劫伤，从五庄观起全程附带。受劫伤后 4 秒内无法回血，再受劫伤会额外增加气血上限 10% 的基础伤害，并刷新持续时间。踏云步反击可立即解除。复活不受影响。从白骨岭起，狂暴后首领还会施展双重劫印。先离开内圈，待内圈变青后折返，或直接冲出外圈。困难胜利时，本局总金币额外增加 80%，含章节加成。</p></article>' +
       '<article><b>五重天劫</b><p>困难通关后，点击地图上的「天劫」逐重挑战。每章单独记录最高重数，可随时重玩困难或已通关的重数。每重继承之前的机制。一至五重的首领技能范围均比基础值扩大 '+SKY_BOSS_RANGE_BONUS+'%，全屏招式的安全区相应缩小。天劫额外金币按本重奖励计算，与困难加成不叠加。疾行精英移速提高 30%，雷鸣精英召雷，铁甲精英减伤 30%。劫伤期间也无法通过升级回血。</p><p>一、二重为本章关卡图标添加铜饰、银饰。任意关通过三、四重，永久解锁金莲佛光、流光佛珠。五重通关获得本章降妖称号。十八关全部五重通关后，解锁「旃檀功德佛」称号与法相。外观自动生效，不改变属性。</p></article>' +
       '<article><b>自动选敌</b><p>首领战中，普攻、追魂、弹射和落印会先打能近身攻击唐僧的小怪。多只贴身时，先打气血最低的。解围后优先锁定射程内的首领，双王同时在射程内时先打较近的一位。首领离开普攻范围后，普攻会优先清理残血小怪。</p></article>' +
@@ -1427,7 +1428,7 @@
     state.sutraTimer -= dt; if (p.skills.sutra && state.sutraTimer <= 0) state.sutraTimer = areaStrike() ? 7 * p.cooldown : .1;
     springHeal(p);
     p.hp = Math.min(p.maxHp, p.hp + (p.regen + (linked(p,bonds[4]) ? .01 * p.maxHp : 0)) * dt * healingRate());
-    updateMobDeaths(dt); moveEnemies(dt); updateBossEffects(dt);
+    updateMobDeaths(dt); state.fury?.tick(dt); moveEnemies(dt); updateBossEffects(dt);
     if(!state.bossDefeated){
       updateHostileShots(dt);
       if (state.doomSeal) updateDoomSeal(dt);
@@ -1847,6 +1848,7 @@
     state.eliteCall={owner:leader,cooldown:state.hard?12:20,gate:null};
     if (state.volume) state.volume.spawn(leader);
     if (state.challenge) state.challenge.bind(leader);
+    state.fury=globalThis.BossFury?.create(state,leader,faceBoss,damagePlayer);
     $("bossBanner").innerHTML = newer ? (newer.openingBoss || newer.boss) + (state.chapter === 6 ? "邀战" : "现身") + "<br><small>" + newer.warning + "</small>" : pig ? "猪刚鬣现身<br><small>绕开钉耙横扫 · 侧闪三道飞耙</small>" : water ? "水府妖将降临<br><small>躲避水弹 · 离开涡流预警</small>" : "镇山金刚降临<br><small>远离砸地区域 · 避开冲锋路径</small>";
     show($("bossBanner"));
   }
@@ -2335,7 +2337,7 @@
         body.dead=true;
         state.bossDeaths.push({ x:body.x, y:body.y, chapter:body.chapter, role:body.role, boss:true, bossDeath:true, radius:body.radius, facing:body.facing||0, deathTime:0, deathDuration:1.4, speed:0, animSeed:0, hit:0 });
       });
-      state.eliteCall=null; state.doomSeal=null; state.hostileShots=[];
+      state.eliteCall=null; state.doomSeal=null; state.fury=null; state.hostileShots=[];
       if (state.challenge) {state.challenge.hazards=[];state.challenge.special=null;}
       state.enemies.forEach(function(m){if(m.ranged){m.aim=null;m.firedPath=null;}if(m.eliteMove)finishEliteMove(m,false);});
       globalThis.TangAudio?.setScene(null);
@@ -2430,7 +2432,7 @@
       e.hurtCooldown = Math.max(0, (e.hurtCooldown || 0) - dt);
       e.moving = false;
       e.meleeReady=false;
-      if (e.boss && (state.challenge?.special || state.eliteCall?.gate)) return;
+      if (e.boss && (state.fury?.active || state.challenge?.special || state.eliteCall?.gate)) return;
       if (e.boss && state.volume) {
         if (state.volume.control(e,dt)) return;
       } else if (e.boss) {
@@ -2917,12 +2919,15 @@
         if(state.practice)setLabel("levelText","演练");
       }
       if(challenge) name+=" · "+["常态","狂暴","绝境"][challenge.phase];
+      const fury=state.fury?.active;
+      if(fury) status=fury.spec.name+" · "+fury.spec.hint;
       if(!status){
         if(state.doomSeal) status="劫印 · 离开红圈 "+Math.ceil(state.doomSeal.warning*10)/10+"s";
         else if(gate) status="召唤精英 "+gate.left.toFixed(1)+"s";
         else if(state.volume) status=state.volume.label();
         else if(boss.cast) status=castNames[boss.cast.kind]+" "+(Math.ceil(boss.cast.remaining*10)/10).toFixed(1);
         else if(!challenge && boss.hp < boss.maxHp/2) status="狂暴";
+        if(!status && !challenge && state.fury?.enraged())status="狂暴";
         if(challenge && status==="狂暴")status="";
       }
       setLabel("bossName",name);
@@ -2955,6 +2960,7 @@
     if(state.challenge && !state.bossDefeated) window.HardMode.draw(state,ctx,quietMotion,drawRakeHead);
     if(state.doomSeal) drawDoomSeal(state.doomSeal);
     if(window.EnemyArt)EnemyArt.warnings(state,ctx,quietMotion);
+    state.fury?.draw(ctx,quietMotion);
     var actors = state.enemies.filter(function (e) { return !e.dead; }).concat(state.bossDeaths || [], state.mobDeaths || []);
     var map=state.sceneArt && state.sceneArt.props ? state.sceneArt : null;
     // Keep the hero visible behind large bosses and scripted attacks.

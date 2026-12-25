@@ -211,6 +211,8 @@ var SecondVolume = (function () {
       if (!boss || boss.dead || s.bossDefeated) return;
       if(s.chapter===7)while(masks>Math.ceil(Math.max(0,boss.hp)/boss.maxHp*3))breakMask();
       stun=Math.max(0,stun-dt);
+      // Restart a partially completed swap from the current feet after the spell.
+      if(s.fury?.active){formation=null;return;}
       if(s.eliteCall && s.eliteCall.gate)return;
       if (fx) {
         tickSkill(dt);

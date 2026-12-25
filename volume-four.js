@@ -160,12 +160,11 @@ var FourthVolume=(function(){
         clear();
       }
     }
+    function nextPhase(){return boss.hp<=boss.maxHp/3?2:boss.hp<=boss.maxHp*2/3?1:0;}
+    function changing(){return id===13 && nextPhase()>phase;}
     function update(dt){
-      if(!boss||boss.dead||s.bossDefeated)return;
-      if(id===13){
-        const next=boss.hp<=boss.maxHp/3?2:boss.hp<=boss.maxHp*2/3?1:0;
-        if(next>phase){handoff(next);return;}
-      }
+      if(!boss||boss.dead||s.bossDefeated||s.fury?.active)return;
+      if(changing()){handoff(nextPhase());return;}
       stun=Math.max(0,stun-dt);
       if(s.eliteCall && s.eliteCall.gate)return;
       if(fx)tick(dt);
@@ -379,7 +378,7 @@ var FourthVolume=(function(){
       ctx.save();ctx.translate(p.x-camera.x,p.y-camera.y);ctx.scale(1,.24);
       ring(0,0,35,"#efffffa1",3);ctx.restore();
     }
-    return {stunned:()=>stun>0,spawn,defeat,update,label,draw,scenery,shadow,bossHeight,actor,control:()=>!!fx||stun>0};
+    return {changing,stunned:()=>stun>0,spawn,defeat,update,label,draw,scenery,shadow,bossHeight,actor,control:()=>!!fx||stun>0};
   }
   return {prepare,create};
 })();
