@@ -63,6 +63,8 @@ var SecondVolume = (function () {
       }
       const near=place(103,46), far=place(162,193);
       formation = boss.skillIndex%2 ? {gold:near,silver:far} : {gold:far,silver:near};
+      // Interpolate over the available time even for very short rage combos.
+      formation.duration = Math.max(.001,boss.skillTimer);
       // In a shallow viewport favor horizontal separation.
       if (distance(near,far)<110) far.x=clamp(near.x+side*140,camera.x+60,camera.x+canvas.width-60);
       for (const e of [boss,silver]) {
@@ -74,7 +76,7 @@ var SecondVolume = (function () {
     function control(e,dt) {
       if (stun>0 || fx) return true;
       if (!formation) return false;
-      const q=formation[e.role], u=clamp(1-boss.skillTimer/.85,0,1);
+      const q=formation[e.role], u=clamp(1-boss.skillTimer/formation.duration,0,1);
       const t=u*u*(3-2*u);
       const x=q.from.x+(q.x-q.from.x)*t, y=q.from.y+(q.y-q.from.y)*t;
       const step=Math.hypot(x-e.x,y-e.y);
@@ -219,13 +221,13 @@ var SecondVolume = (function () {
         if(fx.age>=fx.end+.44) {
           const chain=fx.index===1&&boss.hp<=boss.maxHp/2;
           fx.owner.cast=null; fx=null; s.bossEffects=[];
-          boss.skillTimer=api.recovery(boss, chain ? .12 : boss.hp<=boss.maxHp/2 ? 2.8 : 4.2);
+          boss.skillTimer=api.recovery(boss, chain ? .12 : 4.2);
         }
       } else if(stun<=0) {
         if(silver&&!formation) separateKings();
         boss.skillTimer-=dt;
         if(silver && boss.skillTimer<=.85 && !formation)takePositions();
-        if(boss.skillTimer<=0)cast();
+        if(boss.skillTimer<=0 && !s.doomSeal)cast();
       }
     }
     function label(){

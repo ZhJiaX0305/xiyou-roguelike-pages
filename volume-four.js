@@ -156,7 +156,7 @@ var FourthVolume=(function(){
         }
       }
       if(f.age>=f.end){
-        boss.skillTimer=api.recovery(boss, f.hard?2.65:3.65);boss.attack=Math.max(.6,boss.attack);
+        boss.skillTimer=api.recovery(boss, 3.65);boss.attack=Math.max(.6,boss.attack);
         clear();
       }
     }
@@ -168,7 +168,7 @@ var FourthVolume=(function(){
       stun=Math.max(0,stun-dt);
       if(s.eliteCall && s.eliteCall.gate)return;
       if(fx)tick(dt);
-      else if(stun<=0&&(boss.skillTimer-=dt)<=0){cast();tick(0);}
+      else if(stun<=0&&(boss.skillTimer-=dt)<=0 && !s.doomSeal){cast();tick(0);}
     }
     function label(){
       if(stun>0)return "破阵 · 停手 "+stun.toFixed(1);

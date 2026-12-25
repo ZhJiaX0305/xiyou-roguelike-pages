@@ -118,7 +118,7 @@ var ThirdVolume = (function () {
         }else strike(f,!f.shield&&distance(p,f.safe)>f.radius);
       }
       if(f.age>=f.end){
-        boss.skillTimer=api.recovery(boss, f.hard?2.75:3.85);
+        boss.skillTimer=api.recovery(boss, 3.85);
         boss.attack=Math.max(.5,boss.attack);
         boss.cast=null;fx=null;s.bossEffects=[];s.hudNext=0;
       }
@@ -127,7 +127,7 @@ var ThirdVolume = (function () {
       if(!boss||boss.dead||s.bossDefeated)return;
       if(s.fury?.active || s.eliteCall?.gate)return;
       if(fx)tick(dt);
-      else if((boss.skillTimer-=dt)<=0){cast();tick(0);}
+      else if((boss.skillTimer-=dt)<=0 && !s.doomSeal){cast();tick(0);}
     }
     function label(){
       if(!fx)return boss&&boss.hp<=boss.maxHp/2?"狂暴":"";

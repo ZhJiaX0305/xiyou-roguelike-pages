@@ -153,7 +153,9 @@ var BossFury = (function(){
         s.challenge?.hazards.some(m=>m.kind==="annulus") ||
         s.bossEffects.some(m=>m.warning>0 || m.kind==="charge" || m.kind==="sleeve"))return;
       const owner=boss.twin && turn%2 ? boss.twin : boss;
-      if(owner.actionRemaining>0)return;
+      // If the next regular spell is already ready after a seal, give the
+      // rage spell the same opportunity to replace the last swing pose.
+      if(owner.actionRemaining>0 && !(s.hard && boss.skillTimer<=0))return;
       turn++;
       const spell=run.active=build(owner,s.player,s.bossScale);
       const {name,delay}=spell.spec;

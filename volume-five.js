@@ -194,7 +194,7 @@ var FifthVolume=(function(){
       }
       if(f.age>=f.end){
         boss.attack=Math.max(.55,boss.attack);
-        boss.skillTimer=api.recovery(boss, f.hard?2.7:3.65);clear();
+        boss.skillTimer=api.recovery(boss, 3.65);clear();
       }
     }
     function changing(){return phase===2&&boss.hp<=boss.maxHp/2;}
@@ -205,7 +205,7 @@ var FifthVolume=(function(){
       stun=Math.max(0,stun-dt);updatePools(dt);
       if(s.eliteCall && s.eliteCall.gate)return;
       if(fx)tick(dt);
-      else if(!stun&&(boss.skillTimer-=dt)<=0){cast();tick(0);}
+      else if(!stun&&(boss.skillTimer-=dt)<=0 && !s.doomSeal){cast();tick(0);}
     }
     function label(){
       if(stun>0)return "破招 · 停手 "+stun.toFixed(1);
