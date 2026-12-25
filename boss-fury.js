@@ -175,171 +175,300 @@ var BossFury = (function(){
     return run;
   }
 
-  // Small silhouettes, with a dark keyline and a second, lit facet.
-  const shapes={
-    rock:[[-22,18,-15,-10,-3,-34,9,-21,21,18],[0,13,-3,-28,6,-18,14,14]],
-    wave:[[-26,16,-19,2,-9,-16,1,-22,17,-21,24,-11,12,-14,5,-6,10,7,24,10,22,16],[-16,7,-7,-12,4,-19,16,-17,3,-12,-5,1]],
-    rake:[[-16,-16,-9,-21,14,-21,14,-10,8,-10,8,13,1,24,-4,14,-6,-7,-15,-7],[-2,-14,5,-14,4,11,1,17]],
-    wind:[[-23,13,-4,4,13,-11,16,-23,23,-13,18,4,5,15,-14,20],[-13,13,6,5,18,-9,12,5,2,12]],
-    sand:[[-21,12,-9,0,-12,-9,3,-24,20,-12,10,-8,11,2,23,12,8,19,-6,19],[-14,10,0,1,-6,-9,4,-17,3,-7,10,9]],
-    leaf:[[-17,17,-19,-3,-9,-17,17,-25,19,-8,11,12,-2,19],[-15,14,13,-20,1,3,9,0]],
-    skull:[[-20,-8,-13,-20,11,-20,20,-10,19,7,10,10,9,20,-9,20,-10,10,-19,7],[-13,-12,0,-17,12,-11,1,-8]],
-    star:[[-21,-7,-6,-8,0,-24,7,-8,22,-7,11,4,15,20,0,11,-15,20,-11,4],[0,-17,4,-3,15,-5,3,2,0,10,-3,0]],
-    gourd:[[-6,-27,6,-27,4,-20,12,-13,11,-6,7,-2,18,6,18,16,10,23,-10,23,-18,16,-18,6,-7,-2,-12,-10,-5,-19],[-13,13,-12,6,-6,3,-3,5,-8,16]],
-    sword:[[-4,25,-4,15,-14,13,-12,8,-6,9,-6,-17,0,-30,6,-17,6,9,12,8,14,13,4,15,4,25],[0,-23,4,-16,4,8,0,9]],
-    fang:[[-17,-17,17,-20,13,1,6,12,-12,25,-5,7,-6,-4],[-6,-12,12,-16,7,1,-4,14,0,0]],
-    flame:[[-19,13,-22,-4,-11,1,-13,-15,0,-30,4,-13,12,-4,17,-15,21,6,11,20,-9,21],[-9,14,0,-10,5,5,10,1,6,16,-2,21]],
-    fin:[[-25,14,-12,1,-6,-19,4,-13,16,-2,21,14],[-15,10,-6,2,-3,-10,8,6]],
-    claw:[[-16,17,-12,-3,-5,-15,18,-24,4,-12,-2,5,-4,21],[-12,12,-8,-3,0,-15,-5,-2,-7,10]],
-    bolt:[[-17,2,4,-25,18,-25,6,-6,17,-6,-10,26,-3,3],[-9,-1,8,-21,0,-3,9,-3,-4,14,2,-1]],
-    urn:[[-14,-20,-7,-21,-4,-27,4,-27,7,-21,14,-20,13,-15,-13,-15,-16,-11,-24,-14,-24,0,-17,4,-13,15,-15,22,-8,21,-4,16,4,16,10,22,15,22,13,14,18,4,24,0,24,-14,16,-11,13,-15,-13,-15],[0,-10,9,4,2,11,-8,5]],
-    ice:[[-14,4,0,-30,15,3,8,16,0,23,-8,16],[0,-22,1,14,-10,4]],
-    horn:[[-19,14,-8,21,7,13,16,-5,20,-26,6,-10,-8,-4],[-11,8,3,0,14,-15,7,3,-5,13]],
-    drop:[[-15,13,-14,-2,0,-26,16,0,15,13,6,21,-6,21],[-10,11,-8,-2,0,-15,-3,3,2,15,-5,16]],
-    sting:[[-20,13,-16,-6,-4,-19,10,-21,19,-13,20,2,11,17,9,0,1,-4,-6,4,-8,18],[-14,7,-11,-6,1,-16,13,-14,-1,-10]],
-    fan:[[-3,21,-24,-8,-19,-18,-8,-23,8,-23,19,-18,24,-8,3,21],[0,17,-13,-16,-7,-18,0,7,6,-18,11,-16]],
-    magma:[[-22,5,-13,-19,3,-25,19,-13,24,7,9,21,-12,20],[-13,-15,1,-4,12,-13,5,0,13,13,0,5,-7,17,-4,0]]
-  };
-  function glyph(c,spec,x,y,size,angle){
-    c.save();c.translate(Math.round(x),Math.round(y));c.rotate(angle);c.scale(size,size);
-    const [base,light]=shapes[spec.symbol];
-    function facet(points,color,edge){
-      c.beginPath();
-      for(let i=0;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
-      c.closePath();
-      if(edge){c.strokeStyle="#321631";c.lineWidth=6;c.stroke();}
-      c.fillStyle=color;c.fill();
-    }
-    facet(base,spec.ink,true);facet(light,"#fffaca");
-    if(spec.symbol==="skull"){
-      c.fillStyle="#1d263c";c.fillRect(-14,-4,10,9);c.fillRect(4,-4,10,9);
-      c.fillRect(-2,6,4,4);c.fillRect(-5,14,3,6);c.fillRect(2,14,3,6);
-    }
-    c.restore();
+  // The shared countdown stays at screen resolution. Paint the material
+  // underneath the actors on a two-world-pixel grid, anchored to the map.
+  let layer,basalt;
+  function sheet(w,h){
+    const canvas=document.createElement("canvas");
+    canvas.width=w;canvas.height=h;
+    return canvas;
   }
-  // Motion on the ground follows the element. These strokes have no
-  // collision of their own and never extend the actual danger window.
-  function impact(c,m,spec,u){
-    const k=spec.symbol, rise=Math.sin(pi*u), travel=1-(1-u)**3;
-    c.save();c.translate(m.q.x,m.q.y);
-    c.lineCap="round";
-    function trace(col,width){c.strokeStyle=col;c.lineWidth=width;c.stroke();}
-    if(m.len){
-      c.rotate(m.angle);
-      const crack=k==="bolt" || k==="magma" || k==="leaf";
-      const cut=["sword","ice","claw","horn","rake"].includes(k);
-      if(crack || cut){
-        c.beginPath();c.moveTo(0,0);
-        for(let i=1;i<=16;i++){
-          const x=i*m.len/16,y=crack?Math.sin(i*4.3)*m.r*.45:0;
-          c.lineTo(x,y);
-          if(crack && i%3===1){
-            c.lineTo(x+17,(i%2?1:-1)*m.r*.92);c.moveTo(x,y);
-          }
-        }
-        trace("#29172f",m.r*.74);trace(spec.ink,m.r*.51);trace("#fffad5",3);
-      }
-      if(k==="rake"){
-        const x=m.len*travel;
-        for(let i=0;i<10;i++){
-          const d=Math.min(x,9*i),y=(i%2?1:-1)*(4+rise*i*2);
-          c.fillStyle=i%3?"#ae582c":"#ffba5e";
-          c.fillRect(x-d,y,6,5);
-        }
-        glyph(c,spec,x,0,1.05,pi/2);
-      }
-      if(k==="wave" || k==="fin"){
-        for(let j=-1;j<=1;j++){
-          c.beginPath();
-          for(let x=0;x<=m.len;x+=6)c.lineTo(x,j*13+8*Math.sin(x*.069+u*9));
-          trace("#095679",10);trace(spec.ink,7);trace("#dbffff",2);
-        }
-      }
-    }else if(k==="rock" || k==="magma" || k==="sand"){
-      // Jagged cracks branch outward before the stone spires break through.
-      for(let i=0;i<7;i++){
-        c.rotate(tau/7);
-        const end=m.r*(.6+.4*travel);
-        c.beginPath();c.moveTo(0,0);c.lineTo(.44*end,7);c.lineTo(.66*end,-4);c.lineTo(end,0);
-        trace("#341832",8);trace(spec.ink,3);
-      }
-      if(k==="rock")for(const side of [-1,1]){
-        glyph(c,spec,side*m.r*.54,-rise*m.r*.44,m.r/59,side*.36);
-      }
-    }else if(k==="flame" || k==="urn"){
-      for(let i=0;i<8;i++){
-        c.rotate(pi/4);
-        const r=m.r*(.35+.66*rise);
-        c.beginPath();c.moveTo(0,0);c.quadraticCurveTo(-r*.5,-r*.4,0,-r);
-        c.quadraticCurveTo(r*.55,-r*.5,0,0);c.fillStyle="#ed4321";c.fill();trace("#ffdc62",3);
-      }
-    }else if(k==="wind" || k==="drop" || k==="fang" || k==="fan"){
-      const n=k==="wind"?5:3;
-      for(let j=0;j<n;j++){
-        const radius=m.inner+(m.r-m.inner)*((u+j/n)%1);
-        const start=m.half===pi?j*tau/n+u*3:m.angle-m.half;
-        c.beginPath();c.arc(0,0,radius,start,start+(m.half===pi?2.7:2*m.half));
-        trace(spec.ink,8);trace("#fff8db",3);
-      }
-    }else{
-      // Inward spokes and a flare on the star, poison and soul marks.
-      c.rotate(m.angle);
-      for(let j=0;j<8;j++){
-        const angle=-m.half+2*m.half*(j+.5)/8;
-        const r=m.inner+(m.r-m.inner)*(.5+.46*rise);
-        c.beginPath();c.arc(0,0,r,angle-.09,angle+.09);
-        trace(spec.ink,7);trace("#ffffcf",2);
-      }
-    }
-    c.restore();
+  function path(c,points){
+    c.beginPath();c.moveTo(points[0],points[1]);
+    for(let i=2;i<points.length;i+=2)c.lineTo(points[i],points[i+1]);
   }
-  function paint(c,f,quiet){
-    const {marks,spec,age}=f, cue=SkillCues(c,quiet);
-    c.lineJoin="round";
-    for(const m of marks){
-      const t=age-m.at;
-      if(t < -spec.delay)continue;
-      if(m.len)cue.lane(m.q,m.angle,m.len,m.r,t,spec.delay);
-      else cue.area(m.q,m.r,t,spec.delay,m.inner,m.angle,m.half);
-    }
-    for(const m of marks){
-      const t=age-m.at;
-      if(t < -spec.delay || t>.52)continue;
-      const u=clamp(t/.52,0,1),charge=clamp(1+t/spec.delay,0,1);
-      const r=m.len?m.r:(m.r-m.inner)/2;
-      const size=clamp(r/32,.52,m.inner ? .89 : 1.25);
-      const arc=m.half<pi,ring=m.inner && !arc;
-      const count=m.len?Math.max(1,Math.floor(m.len/92)):ring?10:arc && m.half>.5?5:1;
-      c.save();
-      c.globalAlpha=t<0 ? .55+.45*charge:Math.min(1,3*(1-u));
-      if(t>=0 && !quiet){
-        impact(c,m,spec,u);
-        if(spec.symbol==="rake"){c.restore();continue;}
-      }
-      for(let j=0;j<count;j++){
-        const angle=ring?tau*j/count+(quiet?0:age*.56):arc?m.angle+m.half*(2*(j+.5)/count-1):m.angle;
-        const q=m.len?step(m.q,angle,(j+.5)*m.len/count):
-          ring||arc?step(m.q,angle,(m.r+m.inner)/2):m.q;
-        const dir=m.len?m.angle+pi/2:ring||arc?angle+pi/2:0;
-        if(t<0){
-          glyph(c,spec,q.x,q.y,size*(quiet ? .6 : .4+.27*charge),dir);
-          continue;
-        }
-        const lift=quiet?0:Math.sin(pi*u), travel=quiet?0:1-(1-u)**3;
-        const pos=m.len?step(q,angle,(travel-.5)*52):q;
-        // Fracture the painted lane or erupt upwards from the marked ground.
-        if(!quiet){
-          const rays=count>1?5:12;
-          for(let i=0;i<rays;i++){
-            const a=tau*i/rays+j*.7, d=(13+travel*(i%2?34:51))*size;
-            const p=step(q,a,d),tip=step(p,a,13*(1-u));
-            c.beginPath();c.moveTo(p.x,p.y);c.lineTo(tip.x,tip.y);
-            c.strokeStyle=i%2?spec.ink:"#fff4c0";c.lineWidth=4;c.stroke();
-          }
-        }
-        glyph(c,spec,pos.x,pos.y-(m.len?0:lift*size*27),size*(1+.42*lift),dir);
+  function stroke(c,color,width){
+    c.strokeStyle=color;c.lineWidth=width;c.stroke();
+  }
+  function facet(c,color,...points){
+    path(c,points);c.closePath();c.fillStyle=color;c.fill();
+  }
+  function chip(c,x,y,size,shade,light){
+    c.fillStyle=shade;c.fillRect(x-size,y-size,2*size,2*size);
+    c.fillStyle=light;c.fillRect(x-size,y-size,size*1.4,size);
+  }
+
+  // The guardian's broken basalt, with a chipped cap and a hot seam.
+  function stoneSprite(){
+    const colors={k:"#281324",d:"#462339",p:"#663448",m:"#905057",s:"#ba7162",
+      g:"#f0a658",r:"#cd3a22",o:"#ff761d",y:"#ffe678"};
+    const rows=[
+      "      kkkk     ",
+      "    kkggsgk    ",
+      "   kggssmmsk   ",
+      "  kgsmmppmsgk  ",
+      "  ksmppdpppmk  ",
+      " kgsmpdkddpmk  ",
+      " ksmppdkkddpk  ",
+      " kmpmpddrkddpk ",
+      "  krppdrooddpk ",
+      "  kormrokyorkk ",
+      " ksmoyokdpmyrk ",
+      " kmppordddppok ",
+      " kmppkrddpdprk ",
+      " kmpkrddppddpk ",
+      "kmporoopkkdddk ",
+      "kppkddrompddpk ",
+      "kmpddpkoyopdpkk",
+      "kdmppdkkdrokpdk",
+      " kddpppdddrrdpk",
+      " kdkkdddpddpddk",
+      "kkdpppkddkkddkk",
+      "kddkddddkpdddk ",
+      " kkkkkkkkkkkk  "
+    ];
+    const sprite=sheet(15,rows.length),g=sprite.getContext("2d");
+    rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+      if(v!==" "){g.fillStyle=colors[v];g.fillRect(x,y,1,1);}
+    }));
+    return sprite;
+  }
+  function fracture(c,r,progress,seed,hot){
+    for(let i=0;i<8;i++){
+      c.save();c.rotate(seed+tau*i/8+.16*Math.sin(i*5));
+      const d=r*progress*(.78+.18*Math.sin(i*8)),k=d*(i%2?-.12:.13);
+      path(c,[0,0,d*.34,k,d*.54,-k*.3,d*.74,k*.5,d,0]);
+      stroke(c,"#371527",hot?6:4);stroke(c,hot?"#ff7620":"#ffb43d",hot?3:2);
+      if(hot){
+        path(c,[d*.34,k,d*.43,k*2,d*.65,k*2.3]);stroke(c,"#541e29",3);
+        path(c,[0,0,d*.34,k,d*.54,-k*.3]);stroke(c,"#fff39b",2);
       }
       c.restore();
+    }
+  }
+  function rock(c,r,u,seed,quiet){
+    fracture(c,r,1,seed,true);
+    c.fillStyle="#300f20bf";
+    c.beginPath();c.ellipse(0,r*.16,r*.7,r*.22,0,0,tau);c.fill();
+    path(c,[-r*.59,r*.14,-r*.24,r*.24,0,r*.15,r*.31,r*.22,r*.58,r*.1]);
+    stroke(c,"#ff5815",7);stroke(c,"#fff28a",3);
+    if(!basalt)basalt=stoneSprite();
+    const rise=quiet?1:1-(1-clamp(u*4,0,1))**3;
+    const height=rise*(1-clamp((u-.46)/.54,0,1)**1.5);
+    for(const side of [-1,1,0]){
+      const size=r*(side ? .034+.005*Math.sin(seed+side) : .051);
+      const rows=Math.round(height*basalt.height);
+      if(!rows)break;
+      c.save();c.translate(side*r*.36,r*(side ? .14:.28));c.rotate(side*.31+.1*Math.sin(seed+side));
+      c.scale(side||1,1);
+      // Reveal rows from the top, keeping the base planted as the stone rises.
+      c.drawImage(basalt,0,0,15,rows,-7.5*size,-rows*size,15*size,rows*size);
+      c.restore();
+    }
+    if(quiet)return;
+    for(let i=0;i<18;i++){
+      const a=seed+i*2.4,d=r*(.31+.61*Math.sqrt(u)),x=Math.cos(a)*d;
+      const y=r*.2+Math.sin(a)*d*.5-r*(.23+(i%5)*.16)*4*u*(1-u);
+      chip(c,x,y,2+i%4,i%3?"#492338":"#e4501c",i%3?"#ce7961":"#fff78a");
+    }
+  }
+  // A lane hits its entire length on one tick. Keep all ridges and branches
+  // fixed along its axis and animate only their height or spread.
+  function ridge(c,len,r,u,spec,seed){
+    const {symbol,ink}=spec,spread=Math.sin(pi*u),wave=symbol==="wave"||symbol==="fin";
+    const root=symbol==="leaf",bolt=symbol==="bolt",lava=symbol==="magma";
+    const cut=symbol==="sword"||symbol==="claw",rake=symbol==="rake";
+    const base=wave?"#124c80":root?"#46212a":bolt?"#343175":lava?"#51152a":
+      rake?"#52222a":symbol==="ice"?"#355ca0":cut?"#492136":"#124b51";
+    const edge=rake?"#e59851":root?"#bb7940":ink;
+    const n=Math.ceil(len/(wave?14:18)),dx=len/n;
+    const offset=i=>r*(wave ? .28:cut||rake ? .08:.36)*Math.sin(seed+i*(wave ? .87:2.35));
+    c.beginPath();c.moveTo(-r*.76,0);
+    for(let i=0;i<=n;i++)c.lineTo(i*dx,offset(i));
+    c.lineTo(len+r*.76,0);
+    stroke(c,base,r*(wave?1.12:root ? .88:.65));
+    stroke(c,edge,r*(wave ? .72:root ? .52:.36));
+    stroke(c,rake?"#793533":root?"#69402c":"#fffad6",r*(rake ? .23:.13));
+    for(let i=0;i<n;i++){
+      const x=i*dx,y=offset(i),side=i%2?1:-1;
+      const tip=r*side*(.46+.36*spread+.12*Math.sin(i*5));
+      if(wave){
+        path(c,[x,y-r*.19,x+dx*.55,y-r*.48,x+dx,y-r*.29,x+dx,y-r*.12]);
+        stroke(c,"#d1ffff",4);
+      }else if(root||bolt||lava){
+        path(c,[x,y,x+dx*.5,tip*.68,x+dx*.38,tip*.86,x+dx*1.16,tip]);
+        stroke(c,base,root?8:5);stroke(c,root?"#cf934b":ink,root?4:3);
+        if(root){
+          facet(c,"#225238",x+5,tip,x+12,tip-side*9,x+25,tip-side*7,x+13,tip+side*3);
+          facet(c,ink,x+6,tip,x+12,tip-side*8,x+22,tip-side*7);
+        }else stroke(c,lava?"#ffdf54":"#eeffff",1.8);
+      }else if(!rake&&!cut){
+        const h=symbol==="horn"?dx*1.65:dx*.79;
+        facet(c,base,x-6,y,x+5,y,x+h,tip);
+        facet(c,ink,x-3,y,x+3,y,x+h,tip*.87);
+        facet(c,"#ebffff",x+3,y,x+9,y,x+h,tip*.87);
+      }else if(cut){
+        facet(c,ink,x-7,y,x+dx*.85,tip*.7,x+6,y);
+      }
+      chip(c,x+5,tip,1.5+i%3,rake?"#723127":edge,rake?"#f6b965":"#fffdd5");
+    }
+  }
+
+  // Broken concentric bands for wind, sound and springs. Arcs have a
+  // constant radius during impact; only the foam moves around the rim.
+  function surge(c,m,u,spec,seed){
+    const {r,inner,half}=m,{symbol,ink}=spec;
+    const span=r-inner,bone=symbol==="skull",wind=symbol==="wind";
+    const shade=wind?"#ac522a":symbol==="drop"?"#9d396d":"#22515b";
+    const bands=symbol==="fang"?4:3;
+    for(let k=0;k<bands;k++){
+      const radius=inner+span*(k+.5)/bands,w=Math.min(span/bands*.62,21);
+      const count=Math.max(1,Math.ceil(half*2*radius/(wind?178:96)));
+      const turn=half===pi?seed+u*(k+1)*.66:0;
+      for(let j=0;j<count;j++){
+        const a=turn-half+2*half*j/count,b=a+2*half/count;
+        if(wind||symbol==="fan"){
+          // A tapered gust follows the curvature of the safe eye.
+          for(let l=0;l<8;l++){
+            const angle=a+(b-a)*l/8,rad=radius+w*(l/8-.5);
+            c.beginPath();c.arc(0,0,rad,angle,angle+(b-a)*.14);
+            stroke(c,shade,w*(l+2)/10);stroke(c,ink,w*(l+1)/13);
+            if(l>3)stroke(c,"#fffee0",3);
+          }
+          continue;
+        }
+        c.beginPath();c.arc(0,0,radius,a,b-.05);
+        stroke(c,shade,w);stroke(c,ink,w*.62);
+        c.beginPath();c.arc(0,0,radius+w*.23,a+.05,b-.14);stroke(c,"#fffbd9",3);
+      }
+    }
+    const n=Math.ceil(half*(r+inner)/(bone?25:16));
+    for(let i=0;i<n;i++){
+      const a=half*(2*(i+.5)/n-1)+(half===pi?u*2:0);
+      c.save();c.rotate(a);
+      const d=inner+span*(.5+.4*Math.sin(i*7.9+u*3));
+      if(bone){
+        const x=r-5,y=inner+span*(.1+.25*Math.sin(i*2)**2);
+        facet(c,"#263443",x,-11,x,10,y+6,5,y,-3,y+13,-7);
+        facet(c,"#fff2c9",x-2,-8,x-3,6,y+7,2,y+3,-3);
+      }else if(symbol==="fan"){
+        facet(c,"#fffad0",d-20,-3,d+14,-2,d+32,6,d,1);
+      }else chip(c,d,0,2+i%4,ink,"#fffde0");
+      c.restore();
+    }
+  }
+
+  function eruption(c,r,u,spec,seed){
+    const {symbol,ink}=spec;
+    if(symbol==="gourd"||symbol==="sand"){
+      c.scale(1,.79);
+      for(let i=0;i<6;i++){
+        const a=seed+i*2.3+u*4;
+        c.beginPath();c.arc(0,0,r*(.17+i*.14),a,a+pi*1.32);
+        stroke(c,i%2?"#6c3526":"#324459",r*.16);
+        stroke(c,i%2&&symbol==="sand"?"#f6bf75":ink,r*.1);
+        stroke(c,"#fff5cc",2);
+      }
+      return;
+    }
+    const fire=symbol==="flame"||symbol==="urn"||symbol==="magma";
+    const poison=symbol==="sting",lotus=symbol==="flame";
+    const count=lotus?8:poison?5:10;
+    if(symbol==="magma")fracture(c,r,1,seed,true);
+    if(fire&&!lotus){
+      // Furnace and lava vents spit upward from a molten pool.
+      for(let i=0;i<10;i++){
+        const x=Math.sin(i*2.4+seed)*r*.64,y=r*(.1+.06*i);
+        const w=r*.21,h=r*(.55+.5*Math.sin(i*3.7+u*5)**2);
+        facet(c,"#a92719",x-w,y,x-w*.74,y-h*.63,x+w*.23,y-h,x+w*.35,y-h*.58,x+w,y-h*.73,x+w,y);
+        facet(c,ink,x-w*.89,y,x,y-h*.86,x+w*.8,y);
+        facet(c,"#ffda44",x-w*.6,y,x+w*.12,y-h*.52,x+w*.53,y);
+        chip(c,x,y-h-u*r*.23,2+i%3,ink,"#fff391");
+      }
+      return;
+    }
+    c.rotate(seed);
+    for(let i=0;i<count;i++){
+      c.rotate(tau/count);
+      const h=r*(.78+.17*Math.sin(pi*u))*(lotus||poison?1:i%2 ? .49:1);
+      const w=r*(lotus ? .23:poison ? .18:.13),bend=poison?w*1.7:lotus?w*Math.sin(i*5+u*5):0;
+      facet(c,fire?"#9c1a23":"#52244b",0,0,h*.54,-w*1.3,h,bend,h*.6,w*1.3);
+      facet(c,ink,0,0,h*.56,-w,h*.93,bend,h*.61,w);
+      facet(c,fire?"#ffcb37":"#fffbd1",0,0,h*.48,-w*.54,h*.79,bend,h*.59,w*.31);
+      chip(c,r*.83,w*1.34,2+i%3,ink,"#ffffbd");
+    }
+    c.fillStyle=fire?"#ffeb62":"#fff8ca";c.beginPath();c.arc(0,0,r*.21,0,tau);c.fill();
+  }
+  function material(c,m,t,spec,index,quiet){
+    const {r,len,inner,half}=m;
+    const seed=index*2.41;
+    c.save();c.translate(m.q.x,m.q.y);c.rotate(m.angle);
+    c.beginPath();
+    if(len){
+      c.arc(len,0,r,-pi/2,pi/2);c.arc(0,0,r,pi/2,1.5*pi);
+    }else{
+      c.arc(0,0,r,-half,half);
+      if(inner){
+        if(half===pi)c.moveTo(-inner,0);
+        c.arc(0,0,inner,half,-half,true);
+      }
+    }
+    c.closePath();c.clip();
+    if(t<0){
+      const charge=quiet ? .54:1+t/spec.delay;
+      c.globalAlpha=.2+.45*charge;
+      fracture(c,r,.16+.7*charge,seed,false);
+    }else{
+      const u=quiet ? .28:t/.52;
+      c.globalAlpha=clamp((.52-t)/.23,0,1);
+      if(spec.symbol==="rock")rock(c,r,u,seed,quiet);
+      else if(len)ridge(c,len,r,u,spec,seed);
+      else if(inner||spec.symbol==="drop")surge(c,m,u,spec,seed);
+      else eruption(c,r,u,spec,seed);
+    }
+    c.restore();
+  }
+
+  function paint(c,f,quiet){
+    const {marks,spec,age}=f,cue=SkillCues(c,quiet);
+    // Size a shared scratch canvas to this cast's world bounds. No new
+    // canvas per particle or frame, even during the nine parallel strikes.
+    if(!f.bounds){
+      let x=Infinity,y=Infinity,right=-Infinity,bottom=-Infinity;
+      for(const m of marks){
+        const end=m.len?step(m.q,m.angle,m.len):m.q;
+        x=Math.min(x,m.q.x-m.r,end.x-m.r);y=Math.min(y,m.q.y-m.r,end.y-m.r);
+        right=Math.max(right,m.q.x+m.r,end.x+m.r);bottom=Math.max(bottom,m.q.y+m.r,end.y+m.r);
+      }
+      x=Math.floor(x/2)*2;y=Math.floor(y/2)*2;
+      f.bounds={x,y,w:Math.ceil((right-x)/2),h:Math.ceil((bottom-y)/2)};
+    }
+    const {x,y,w,h}=f.bounds;
+    if(!layer||layer.width<w||layer.height<h)layer=sheet(Math.max(w,layer?.width||0),Math.max(h,layer?.height||0));
+    const g=layer.getContext("2d");
+    c.lineJoin="round";c.imageSmoothingEnabled=false;
+    // Pending marks go last so a spent burst cannot hide the next countdown.
+    for(const warning of [false,true]){
+      let painted=false;
+      for(let i=0;i<marks.length;i++){
+        const m=marks[i],t=age-m.at;
+        if(t < -spec.delay || t>=.52 || (t<0)!==warning)continue;
+        c.save();
+        if(!warning)c.globalAlpha*=quiet ? .24:.48;
+        if(m.len)cue.lane(m.q,m.angle,m.len,m.r,t,spec.delay);
+        else cue.area(m.q,m.r,t,spec.delay,m.inner,m.angle,m.half);
+        c.restore();
+        if(warning&&spec.symbol!=="rock")continue;
+        if(!painted){
+          g.clearRect(0,0,w,h);g.save();g.scale(.5,.5);g.translate(-x,-y);
+          g.imageSmoothingEnabled=false;g.lineJoin="bevel";painted=true;
+        }
+        material(g,m,t,spec,i,quiet);
+      }
+      if(painted){
+        g.restore();
+        c.drawImage(layer,0,0,w,h,x,y,w*2,h*2);
+      }
     }
   }
   return {create};
