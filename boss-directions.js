@@ -30,7 +30,7 @@ var BossDirections = (function(){
     for(const id of forms[chapter]||[]){
       active.add(sheet("boss-strike-"+(1+Math.floor(id/2))));
       const i=steps.indexOf(id);
-      if(i>=0)active.add(sheet(walkFile(i)));
+      if(i>=0 && typeof BossGait==="undefined")active.add(sheet(walkFile(i)));
     }
     return [...active];
   }
@@ -104,8 +104,10 @@ var BossDirections = (function(){
     }
     return null;
   }
-  function draw(e,c,height,quiet,fx){
+  function draw(e,c,height,quiet,fx,imgStance,bounds){
     const p=pose(e,fx,quiet);
+    if((!p || p.action==="walk") && imgStance && typeof BossGait!=="undefined" &&
+        BossGait.draw(e,c,height,quiet,form(e),imgStance,bounds))return true;
     if(!p)return false;
     const img=sheet(p.name);
     if(!img.complete || !img.naturalWidth)return false;

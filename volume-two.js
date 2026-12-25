@@ -484,7 +484,8 @@ var SecondVolume = (function () {
         return;
       }
       if(isBoss && !dead && typeof BossDirections!=="undefined" &&
-          BossDirections.draw(e,ctx,height,quiet,fx)){
+          BossDirections.draw(e,ctx,height,quiet,fx,
+            dir===0?sheets.boss:sheets.walk,dir===0?bossBounds[row][2]:walkBounds[row][side?2:0])){
         ctx.restore();
         if(e.hit>.09&&!quiet)star(-11,-height*.53,11,"#fff5ae");
         ctx.restore();return;

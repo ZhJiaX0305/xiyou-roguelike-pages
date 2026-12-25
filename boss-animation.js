@@ -244,11 +244,11 @@ var BossAnimation = (function () {
     }
     ctx.drawImage(pigFrames[key],0,0,320,300,-Math.round(160*scale),-Math.round(290*scale),Math.round(320*scale),Math.round(300*scale));
   }
-  function composePigStep(ctx, atlas, pose) {
+  function composePigStep(ctx, atlas, pose, gait, units) {
     var dir = pose.row, rig = pigRig[dir], cell = atlas.data.frames[dir*4];
     var side = dir === 1 || dir === 3, sign = dir === 3 || dir === 2 ? -1 : 1;
     var unit = atlas.data.nominalHeight/165;
-    var cycle = pose.stride * Math.PI / 8;
+    var cycle = gait ? gait.phase*Math.PI : pose.stride * Math.PI / 8;
     var bounce = Math.round(3 * Math.sin(cycle)*Math.sin(cycle));
     var sway = side ? 0 : Math.round(3 * Math.cos(cycle));
     var bottom = cell.y + cell.h;
@@ -262,6 +262,12 @@ var BossAnimation = (function () {
       var boot = rig.boots[foot], span = boot[1]-boot[0];
       var ankle = side ? sign*movement.travel*unit + (foot ? 4 : -4) : (foot ? 35 : -35);
       var floor = -movement.lift*unit + (side ? (layer ? 0 : -3) : (sign*movement.travel-20)*.11);
+      if(gait){
+        const leg=gait.feet[foot];
+        ankle=(foot?1:-1)*(side?4:35)+leg.x*units;
+        floor=(leg.y-leg.lift)*units-(side&&!layer?4:0);
+        movement={lift:leg.lift,tilt:Math.sin(leg.air*Math.PI*2)*.13};
+      }
       var hip = (foot ? 1 : -1)*(side ? 7 : 31)+sway;
       var knee = ankle + (side ? sign*(1+movement.lift*.4) : 0);
       ctx.save();
@@ -332,12 +338,26 @@ var BossAnimation = (function () {
       atlas=atlasFor(selected.atlas);
     }
     if (!atlas || !atlas.image.complete || !atlas.image.naturalWidth) return false;
+    if (e.boss && !e.bossDeath && [2,4,5,6].includes(e.chapter) &&
+        (selected.action==="walk" || selected.action==="idle") && typeof BossGait!=="undefined") {
+      const row=selected.row===3?1:selected.row;
+      const base=atlas.data.frames[row*4+(e.chapter===2?1:0)];
+      if(base && BossGait.draw(e,ctx,height,quiet,e.chapter-1,atlas.image,
+        [base.x,base.y,base.w,base.h,base.x+base.anchorX]))return true;
+    }
     var index = frameIndex(selected.row) * 4 + frameIndex(selected.frame), f = (atlas.data.frames || [])[index];
     if (!f || !(f.w > 0) || !(f.h > 0) || !(atlas.data.nominalHeight > 0)) return false;
     var scale = height / atlas.data.nominalHeight;
     ctx.save(); ctx.imageSmoothingEnabled = false;
     if (selected.atlas==="stone-walk" && selected.action==="walk") {
       drawStoneWalk(ctx,atlas,selected,scale,zoom);
+      ctx.restore();return true;
+    }
+    if(e.boss && selected.atlas==="pig-walk" && selected.stride!==undefined && typeof BossGait!=="undefined"){
+      const gait=BossGait.stride(e,2);
+      const units=1/(scale*(Math.abs(ctx.getTransform?.()?.a)||zoom));
+      ctx.scale(scale,scale);
+      composePigStep(ctx,atlas,selected,gait,units);
       ctx.restore();return true;
     }
     if (selected.stride !== undefined) {

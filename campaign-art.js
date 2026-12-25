@@ -65,7 +65,7 @@ function campaignArt(s,api){
         return;
       }
       if(e.boss && !dead && typeof BossDirections!=="undefined" &&
-          BossDirections.draw(e,ctx,height,quiet,fx)){
+          BossDirections.draw(e,ctx,height,quiet,fx,img,poses[side?0:frame])){
         if(e.hit>.09&&!quiet)spark(-10,-height*.5,10,"#ffe29a");
         ctx.restore();return;
       }

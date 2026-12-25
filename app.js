@@ -2421,7 +2421,6 @@
       step=Math.min(step,d);
       if(!step)return;
     }
-    if(e.boss && e.chapter===1){e.walkX=dx/d;e.walkY=dy/d;}
     e.x+=dx/d*step;e.y+=dy/d*step;
     e.walkDistance=(e.walkDistance||0)+step;e.moving=step>0;
     faceBoss(e,dx,dy);
@@ -2430,7 +2429,8 @@
     var p = state.player, paths=state.paths, px=p.x, py=p.y;
     state.enemies.forEach(function (e) {
       if (e.dead) return;
-      if(paths){e.fromX=e.x;e.fromY=e.y;}
+      if(paths || e.boss){e.fromX=e.x;e.fromY=e.y;}
+      if(e.boss)e.beforeStep=e.walkDistance||0;
       e.hit = Math.max(0, e.hit - dt);
       e.actionRemaining = Math.max(0, (e.actionRemaining || 0) - dt);
       e.hurtCooldown = Math.max(0, (e.hurtCooldown || 0) - dt);
@@ -2503,6 +2503,15 @@
       // Apply the same shoreline to crowd separation and knockback.
       for(const e of state.enemies)paths.slide(e,e.fromX,e.fromY);
       paths.slide(p,px,py);
+    }
+    // Measure after collision resolution, including the twins' formation.
+    // Knockback, teleports and forced spell movement do not drive the gait.
+    for(const e of state.enemies){
+      if(!e.boss || !e.moving || e.cast || e.beforeStep==null)continue;
+      const x=e.x-e.fromX,y=e.y-e.fromY,travel=Math.hypot(x,y);
+      e.walkDistance=e.beforeStep+travel;
+      if(travel<.0001){e.moving=false;continue;}
+      e.walkX=x/travel;e.walkY=y/travel;
     }
     if(state.sceneArt?.separate)followPlayer();
   }
