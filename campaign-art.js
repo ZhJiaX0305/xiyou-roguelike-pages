@@ -36,7 +36,6 @@ function campaignArt(s,api){
       const margin=e.boss?195:150;
       if(x< -margin||x>canvas.width+margin||y< -40||y>canvas.height+(e.boss?300:230))return;
       const dead=e.bossDeath||e.mobDeath,scale=api.scale(e.y);
-      if(e.boss && s.chapter===18 && s.challenge?.special) height*=1.2;
       const step=e.moving&&!dead&&!quiet?(e.walkDistance||0)/(e.boss?22:15):0;
       const fx=s.bossEffects?.[0];
       const dir=e.boss && typeof BossDirections!=="undefined" ? BossDirections.facing(e,fx) : e.facing||0;

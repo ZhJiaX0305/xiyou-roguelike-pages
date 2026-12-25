@@ -588,7 +588,7 @@
         return '<article><i aria-hidden="true" class="pixel-icon icon-' + s.id + '"></i><b>' + s.name + '</b><p>' + s.desc + '</p></article>';
       });
     }
-    return '<article><b>闯关要诀</b><p>按住战场任意位置，拖动摇杆走位，松手即停。也可移动鼠标或按方向键，唐僧会自动出招。踏云步沿移动方向闪避，基础冷却 4 秒。在踏云步的 320 毫秒无敌时间内挡下首领技能，可反击其最大气血的 3%。</p>' +
+    return '<article><b>闯关要诀</b><p>按住战场任意位置，拖动摇杆走位，松手即停。也可移动鼠标或按方向键，唐僧会自动出招。踏云步沿移动方向闪避，基础冷却 4 秒。首领技能即将命中时按踏云步。若在 320 毫秒无敌时间内挡下招式，唐僧会自动反击，基础伤害为首领最大气血的 3%。每次闪避最多反击一次。提前离开攻击范围不会触发。</p>' +
       '<p>开门见佛可额外获得一次开局选技。首次降妖自动收取经验并获得一次顿悟。开局 30 秒后，每分钟出现一朵金莲。12 秒内靠近可吸取全场经验，本局攻击力提高 15%。坚持 5 分钟迎战首领，击败首领方可过关。</p></article>' +
       '<article><b>因果金币</b><p>近战和远程小怪各有 27% 的概率掉落 5 金币，未掉落时没有金币。幸运每升一级，掉率增加千分之五，满级为 37%。金币自动飞入右上角，无需拾取。</p><p>可升级的修行首级均为 100 金币。上限 10 级的项目费用逐级翻倍。金刚不坏和福缘深厚最后一级各需 10 万金币，师徒同心最后一级需 100 万金币。回春心经、踏云无踪、慧根深种升满分别共需 15000、30000、10000 金币。特殊修行按标价一次习得。</p><p>每过三章，小怪金币的结算加成提高 10%，最高 50%。首领奖励从 100 金币起，每章增加 10。每章首次通关另得 100～350 金币。战败保留本局所得，主动退出则放弃。</p></article>' +
       '<article><b>远程妖怪与精英</b><p>普通和困难模式从第四关起，近战和远程小怪逐关增强，首领登场前也会刷得更快。天劫沿用各重难度的独立加成。</p><p>开局前 10 秒和前 6 只常规小怪只刷近战。此后远程小怪占比为 30%，到 1 分 40 秒升至 35%，3 分 20 秒起为 40%。场上远程小怪达到上限后改刷近战。</p><p>蓝色血条的妖怪会停下瞄准。金色进度沿红线推进，走满就发射。看到红线后横移，飞弹不会追踪。连续发射两次后，它会靠近唐僧。首领登场后，普通小怪每秒刷新一只。普通模式下，第 2 分钟和第 4 分钟各出现一只精英。首领战满 20 秒后，若场上没有精英，首领可从金色法阵召唤一只，冷却 45 秒。</p><p>金色血条标记精英，每关的精英都有独特外形和招式。看到招式名后，让唐僧的双脚离开红色区域。踏云步能躲避，八戒的击退能打断施法。每招最多命中一次，击败精英可得 10～15 金币。习得点石成金后，有 20% 的概率翻倍。</p></article>' +
@@ -1142,8 +1142,9 @@
     if(state.challenge) state.challenge.woundedUntil=0;
     var amount = Math.round(boss.maxHp * .03);
     amount=dealDamage(boss,amount); boss.hit = .25;
-    triggerBlastBurst(boss.x,boss.y,90);
-    popup(amount ? "闪避反击 −" + amount : "闪避反击 · 护身",boss.x,boss.y-96,"#99fff4");
+    // Capture the two impact points before a lethal hit removes the boss.
+    state.parry = {age:0, amount:Math.round(amount), x:state.player.x, y:state.player.y-33,
+      targetX:boss.x, targetY:boss.y-bossHeight(boss)*.48};
     globalThis.TangAudio?.play("parry");
     if (boss.hp <= 0) killEnemy(boss);
   }
@@ -1367,6 +1368,10 @@
   function update(dt) {
     dt = Number.isFinite(dt) ? Math.max(0, dt) : 0;
     if (state.paused || state.leveling || state.inspecting) { updateHUD(); return; }
+    if (state.parry) {
+      state.parry.age += dt;
+      if (state.parry.age >= 1) state.parry = null;
+    }
     if (state.coinFlight) state.coinFlight.update(dt);
     if (state.bossDefeated) {
       updateParticles(dt); updatePopups(dt); updateBossDeaths(dt); updateMobDeaths(dt); updateSlamImpacts(dt); updateWaterVisuals(dt); updateStaffSwipes(dt); updateBlastBursts(dt); updateSutraSeals(dt);
@@ -1919,6 +1924,9 @@
       visit(spec,origin.x-Math.sin(fx.angle)*side,origin.y+Math.cos(fx.angle)*side,fx.angle+i*spec.spread);
     }
   }
+  var castNames = {slam:"撼地 · 拉开距离",charge:"冲锋 · 侧闪",waterbolt:"水弹 · 穿过间隙",whirlpool:"涡流 · 离开水圈",
+    rakeSweep:"横扫 · 绕后",rakeCast:"飞耙 · 侧闪",windLanes:"风刃 · 避开风道",tornado:"龙卷 · 持续走位",
+    sandSweep:"横扫 · 绕后",sandPool:"流沙 · 离开沙圈",sleeve:"袖里乾坤 · 远离",roots:"地根 · 躲开地刺"};
   function beginBossSkill(e) {
     globalThis.TangAudio?.play("warning");
     var p = state.player, water = e.chapter === 2, pig = e.chapter === 3;
@@ -1928,7 +1936,7 @@
     var angle = Math.atan2(p.y - e.y, p.x - e.x);
     var duration = kind === "sleeve" || kind === "roots" || kind === "whirlpool" ? 1.3 : kind === "rakeSweep" || kind === "sandSweep" || kind === "windLanes" ? 1.1 : 1;
     faceBoss(e, Math.cos(angle), Math.sin(angle));
-    e.cast = { kind: kind, remaining: duration, duration: duration, angle: angle };
+    e.cast = { kind: kind, name:castNames[kind].split(" · ")[0], remaining: duration, duration: duration, angle: angle };
     var effect = { owner: e, kind: kind, warning: e.cast.remaining, warningTotal: e.cast.remaining, duration: .3, age: 0, tick: 0, hit: false };
     if (kind === "windLanes") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.length = volleys[kind].speed*volleys[kind].life; effect.lanes = e.hp < e.maxHp / 2 ? 5 : 3; }
     if (kind === "tornado") { effect.x = clamp(p.x - 145, 80, state.world.width - 80); effect.y = clamp(p.y - 110, 100, state.world.height - 80); effect.radius = 48; effect.duration = 5; effect.damage = 12; }
@@ -2843,9 +2851,6 @@
   }
   function updatePopups(dt) { state.popups.forEach(function (p) { p.life -= dt; p.y -= 50 * dt; }); state.popups = state.popups.filter(function (p) { return p.life > 0; }); }
 
-  var castNames = {slam:"撼地 · 拉开距离",charge:"冲锋 · 侧闪",waterbolt:"水弹 · 穿过间隙",whirlpool:"涡流 · 离开水圈",
-    rakeSweep:"横扫 · 绕后",rakeCast:"飞耙 · 侧闪",windLanes:"风刃 · 避开风道",tornado:"龙卷 · 持续走位",
-    sandSweep:"横扫 · 绕后",sandPool:"流沙 · 离开沙圈",sleeve:"袖里乾坤 · 远离",roots:"地根 · 躲开地刺"};
   function setLabel(id,value) {
     var el = $(id);
     if (el.textContent !== String(value)) el.textContent = String(value);
@@ -2996,6 +3001,12 @@
       ctx.restore();
     }
     state.popups.forEach(drawPopup);
+    if (state.bossSpawned && !state.bossDefeated) {
+      for (const e of state.enemies) {
+        if (e.boss && !e.dead) BattleUI.bossCast(ctx,state,e,bossHeight(e)*BossDirections.castHeight(e));
+      }
+    }
+    if (state.parry) BattleUI.parry(ctx,state,quietMotion);
     ctx.restore();
     if (state.lotus) BattleUI.lotus(ctx,state,quietMotion);
     if (state.skillNotice) BattleUI.skill(ctx,state,skillSheet,quietMotion);
@@ -4137,7 +4148,7 @@
     ctx.fillStyle = "rgba(15,10,18,.35)";
     ctx.beginPath(); ctx.ellipse(0, 1, 47, 12, 0, 0, Math.PI * 2); ctx.fill();
     if(state.sceneArt) (state.sceneArt.guardian || MountainArt.vajra)(ctx,state,e,quietMotion);
-    var drawn = BossAnimation.draw(e, ctx, 165, quietMotion);
+    var drawn = BossAnimation.draw(e, ctx, guardianHeight, quietMotion);
     ctx.restore();
 
     return drawn;
@@ -4189,13 +4200,17 @@
     }
     drawLocalEnemy(e);
   }
+  const bossZoom = 1.30, guardianHeight = 165;
+  function bossHeight(e) {
+    return (state.volume ? state.volume.bossHeight() : guardianHeight) * depthScale(e.y) * bossZoom;
+  }
   function drawLocalEnemy(e) {
     if (!e.boss) return drawEnemyBody(e);
     // All chapter renderers use the same foot pivot. Keep hazards in world units.
     const x = Math.round(screenX(e.x)), y = Math.round(screenY(e.y));
     ctx.save();
     ctx.translate(x,y);
-    ctx.scale(1.30,1.30);
+    ctx.scale(bossZoom,bossZoom);
     ctx.translate(-x,-y);
     drawEnemyBody(e);
     ctx.restore();

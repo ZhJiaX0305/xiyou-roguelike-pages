@@ -102,7 +102,7 @@ var SecondVolume = (function () {
       // Moon measures its safe passage. All other spells measure the damaging area.
       fx.radius=index===2 ? 66/s.bossScale : [68,56,0,39,36,68][index]*s.bossScale;
       s.bossEffects=[fx]; s.hudNext=0;
-      owner.cast={kind:fx.kind,duration:warning,remaining:warning};
+      owner.cast={kind:fx.kind,name:names[index],duration:warning,remaining:warning};
       if(index===0){
         fx.x=p.x;
         fx.y=clamp(p.y-205,camera.y+66,camera.y+canvas.height-64);
@@ -430,6 +430,7 @@ var SecondVolume = (function () {
       [[39,619,253,305,156],[356,619,244,305,467],[670,619,229,305,770],[981,619,242,305,1099]],
       [[46,935,250,308,156],[365,935,229,308,467],[657,935,245,308,772],[978,935,239,308,1099]]
     ];
+    function bossHeight(){return silver?132:153;}
     function actor(e) {
       const x=Math.round(e.x-camera.x), y=Math.round(e.y-camera.y);
       const margin=e.boss?250:190;
@@ -455,7 +456,7 @@ var SecondVolume = (function () {
         bounds=bossBounds[row][side?(stride<2?0:1):2];
       }
       const [u,v,w,h,pivot]=bounds;
-      const scale=api.scale(e.y), height=isBoss?(silver?132:153):62;
+      const scale=api.scale(e.y), height=isBoss?bossHeight():62;
       const size=height/h;
       ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
       if(dead)ctx.globalAlpha=Math.max(0,1-fall*fall);
@@ -563,7 +564,7 @@ var SecondVolume = (function () {
       if(s.stage>=2)line(35,26,62,4,ink,5);
       ctx.restore();
     }
-    return {stunned:()=>stun>0,spawn,control,update,defeat,label,draw,actor,scenery,shadow};
+    return {stunned:()=>stun>0,spawn,control,update,defeat,label,draw,bossHeight,actor,scenery,shadow};
   }
   return {create,prepare};
 })();

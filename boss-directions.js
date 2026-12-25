@@ -187,6 +187,12 @@ var BossDirections = (function(){
     [[32,620,277,934,158,314],[347,620,589,934,470,314],[665,620,904,934,782,314],[977,620,1217,934,1096,314]],
     [[10,936,276,1254,158,318],[326,936,581,1254,470,318],[675,936,918,1254,782,318],[994,936,1229,1254,1097,318]]
   ];
-  return {draw,prepare,pose,form,facing};
+  // Reserve the tallest pose across directions so the caption stays still
+  // as the weapon comes down and the boss turns.
+  const clearance=strikes.map(frames=>Math.max(1,...frames.map(
+    ([,top,,bottom,,stature,,floor=bottom])=>(floor-top)/stature
+  )));
+  function castHeight(e){return clearance[form(e)]||1;}
+  return {draw,prepare,pose,form,facing,castHeight};
 })();
 

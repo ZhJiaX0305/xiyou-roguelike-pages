@@ -44,7 +44,7 @@ var ThirdVolume = (function () {
       boss.moving=false;
       const f=fx={kind,name,hint,delay,damage,hard,owner:boss,age:0,warning:delay,
         target:point(p),marks:[],end:delay+.48};
-      boss.cast={kind,duration:delay,remaining:delay};
+      boss.cast={kind,name,duration:delay,remaining:delay};
       s.bossEffects=[f];s.hudNext=0;
       // A safe tile is always within walking distance, even in a corner.
       const dx=p.x<world.width/2?1:-1,dy=p.y<world.height/2?1:-1;
@@ -266,9 +266,10 @@ var ThirdVolume = (function () {
       [[22,440,256,370,149],[331,440,264,370,462],[658,440,232,370,791],[1008,440,216,370,1103]],
       [[8,870,282,361,157],[317,870,289,361,465],[639,870,286,361,793],[971,870,278,361,1100]]
     ];
+    function bossHeight(){return [155,129,161][row];}
     function actor(e){
       sprite(e,e.boss?sheets.actors:sheets.minions,(e.boss?rulers:minions)[row],
-        e.boss?[155,129,161][row]:[64,58,60][row],color);
+        e.boss?bossHeight():[64,58,60][row],color);
     }
     function scenery(){
       if(s.stage===1||s.stage===2){
@@ -285,7 +286,7 @@ var ThirdVolume = (function () {
         ring(0,0,17+40*k,"#adffff",2);ctx.restore();
       }
     }
-    return {spawn,defeat,update,control:()=>!!fx,label,actor,draw,scenery,shadow};
+    return {spawn,defeat,update,control:()=>!!fx,label,bossHeight,actor,draw,scenery,shadow};
   }
   return {create,prepare};
 })();

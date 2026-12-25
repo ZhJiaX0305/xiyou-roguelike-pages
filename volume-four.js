@@ -96,7 +96,7 @@ var FourthVolume=(function(){
         f.back=delay+f.travel+.88;
         f.end=(hard?f.back:delay)+f.travel+.23;
       }
-      boss.cast={kind,duration:delay,remaining:delay};
+      boss.cast={kind,name,duration:delay,remaining:delay};
       s.bossEffects=[f];s.hudNext=0;
       chime([[330,494,659],[587,880],[247,196]][id-13],.3);
     }
@@ -357,10 +357,11 @@ var FourthVolume=(function(){
       [[0,427,310,362,151],[311,427,300,362,455],[624,427,286,362,782],[961,427,293,362,1090]],
       [[0,813,309,399,154],[315,813,288,399,461],[618,813,309,399,778],[942,813,312,399,1087]]
     ];
+    function bossHeight(){return [154,165,152,150,164][id===13?phase:id-11];}
     function actor(e){
       if(e.boss){
         const i=id===13?phase:id-11;
-        sprite(e,id===13?sheets.trio:sheets.lords,frames[i],[154,165,152,150,164][i],hue());
+        sprite(e,id===13?sheets.trio:sheets.lords,frames[i],bossHeight(),hue());
       }else sprite(e,sheets.mob,mobs[id-13],61,hue());
     }
     function scenery(){
@@ -378,7 +379,7 @@ var FourthVolume=(function(){
       ctx.save();ctx.translate(p.x-camera.x,p.y-camera.y);ctx.scale(1,.24);
       ring(0,0,35,"#efffffa1",3);ctx.restore();
     }
-    return {stunned:()=>stun>0,spawn,defeat,update,label,draw,scenery,shadow,actor,control:()=>!!fx||stun>0};
+    return {stunned:()=>stun>0,spawn,defeat,update,label,draw,scenery,shadow,bossHeight,actor,control:()=>!!fx||stun>0};
   }
   return {prepare,create};
 })();

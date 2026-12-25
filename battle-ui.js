@@ -97,5 +97,133 @@ var BattleUI = (function () {
     c.font="bold 14px "+font; c.fillStyle="#ffdd8c"; c.fillText("Lv."+n.level,levelX,0);
     c.restore();
   }
-  return {lotus:lotus,skill:skill};
+  function clamp(n,lo,hi) { return Math.max(lo,Math.min(n,hi)); }
+  function caption(c,text,x,y,size,ink,outline) {
+    c.textAlign="center"; c.textBaseline="middle"; c.lineJoin="round";
+    c.font="bold "+size+"px "+font;
+    c.strokeStyle=outline; c.lineWidth=6; c.strokeText(text,x,y);
+    c.fillStyle=ink; c.fillText(text,x,y);
+  }
+
+  // Read the live windup, including spells that use a separate clock from the pose.
+  function bossCast(c,s,e,height) {
+    const cast=e.cast, call=s.eliteCall, challenge=s.challenge;
+    const x=e.x-s.camera.x, y=e.y-s.camera.y, w=c.canvas.width;
+    if(x<0 || x>w || y<(s.ridge||0) || y-height>c.canvas.height)return;
+    let name,progress,ink="#ff9d5e";
+    if(cast?.kind==="ultimate"){
+      name=challenge.title; ink="#ff7793";
+      // The ultimate can have several beats, each with a different delay.
+    }else if(cast?.remaining>0){
+      name=cast.name;
+      progress=1-cast.remaining/cast.duration;
+    }else if(call?.owner===e){
+      if(call.gate){
+        name="召唤精英"; progress=1-call.gate.left/1.4; ink="#ffd668";
+      }else if(s.doomSeal){
+        name="劫印"; progress=1-s.doomSeal.warning/s.doomSeal.warningTotal;
+      }else if(challenge?.hazards.some(f=>f.kind==="annulus" && f.age<0)){
+        // Two separate strikes. A single countdown would hide the first impact.
+        name="双重劫印";
+      }
+    }
+    if(!name)return;
+    const half=name.length*12+9;
+    const cx=Math.round(clamp(x,half+6,w-half-6));
+    let cy=Math.round(clamp(y-height-29,23,c.canvas.height-24));
+    if(e.role==="silver" && e.twin?.cast?.kind==="ultimate" &&
+       Math.abs(cx-clamp(e.twin.x-s.camera.x,half+6,w-half-6))<half*2 &&
+       Math.abs(cy-Math.max(23,e.twin.y-s.camera.y-height-29))<42)cy+=43;
+    c.save(); c.translate(cx,cy);
+    if(cast?.kind==="ultimate"){
+      c.fillStyle=ink;
+      c.fillRect(-half-4,-3,6,6); c.fillRect(half-2,-3,6,6);
+    }
+    caption(c,name,0,0,24,"#fff1b7","#341229");
+    if(progress!==undefined){
+      c.fillStyle="#351126"; c.fillRect(-half,15,half*2,7);
+      c.fillStyle=ink; c.fillRect(2-half,17,Math.round((half*2-4)*clamp(progress,0,1)),3);
+    }
+    c.restore();
+  }
+
+  // A turquoise guard at the point of contact, then a gold-edged return stroke.
+  // Only the visual travels. Damage and wound removal happen on the parry frame.
+  function parry(c,s,quiet) {
+    const f=s.parry, t=f.age, w=c.canvas.width, h=c.canvas.height;
+    const x=f.x-s.camera.x, y=f.y-s.camera.y;
+    const bx=f.targetX-s.camera.x, by=f.targetY-s.camera.y;
+    const dx=bx-x, dy=by-y, length=Math.hypot(dx,dy);
+    const jade="#68ffec", gold="#ffce68", ink="#08243b";
+    if(!quiet && t<.46){
+      const u=t/.46, r=36+38*(1-(1-u)**3);
+      c.save(); c.translate(x,y); c.globalAlpha=1-u*u;
+      c.rotate(u*.6);
+      for(let i=0;i<8;i++){
+        c.rotate(circle/8);
+        c.beginPath(); c.arc(0,0,r,.03,.72);
+        c.lineWidth=9; c.strokeStyle="#08677e"; c.stroke();
+        c.lineWidth=4; c.strokeStyle=jade; c.stroke();
+        c.fillStyle=gold; c.fillRect(r-3,-3,6,6);
+        c.fillStyle="#fffbe5"; c.fillRect(r+5,-1,9,3);
+      }
+      c.restore();
+    }
+    if(!quiet && t<.32 && length>46){
+      const tip=Math.min(1,t/.14), tail=clamp((t-.08)/.24,0,1);
+      c.save(); c.translate(x,y); c.rotate(Math.atan2(dy,dx));
+      c.globalAlpha=1-tail;
+      c.beginPath();
+      for(let j=0;j<=16;j++){
+        const u=tail+(tip-tail)*j/16;
+        c.lineTo(length*u,-Math.sin(u*Math.PI)*Math.min(42,length*.2));
+      }
+      c.lineCap="round";
+      c.lineWidth=15; c.strokeStyle="#05758999"; c.stroke();
+      c.lineWidth=7; c.strokeStyle=jade; c.stroke();
+      c.lineWidth=3; c.strokeStyle="#fffbd1"; c.stroke();
+      c.restore();
+    }
+    if(!quiet && t>=.1 && t<.64){
+      const u=(t-.1)/.54, reach=1-(1-u)**4;
+      c.save(); c.translate(bx,by); c.globalAlpha=1-u*u;
+      c.rotate(.32+u*.3);
+      for(let i=0;i<12;i++){
+        c.rotate(circle/12);
+        const r=18+reach*(i%3?76:112), inner=12+u*78;
+        c.beginPath(); c.moveTo(inner,0); c.lineTo(r*.78,-6);
+        c.lineTo(r,0); c.lineTo(r*.78,6); c.closePath();
+        c.fillStyle=i%3?jade:gold; c.fill();
+        c.strokeStyle="#fff9ce"; c.lineWidth=2; c.stroke();
+      }
+      c.restore();
+    }
+    c.save();
+    c.globalAlpha=clamp((1-t)*4,0,1);
+    const cx=Math.round(clamp(s.player.x-s.camera.x,93,w-93));
+    const py=s.player.y-s.camera.y;
+    const cy=Math.round(clamp(py<132?py+49:py-116,32,h-36));
+    c.translate(cx,cy);
+    if(!quiet){
+      const pop=1+.14*Math.sin(Math.PI*Math.min(1,t/.24));
+      c.scale(pop,pop);
+    }
+    c.fillStyle="#05283bed"; c.fillRect(-67,-19,134,38);
+    c.fillStyle=jade;
+    for(const sign of [-1,1]){
+      c.fillRect(-67,sign*19-1,134,2);
+      c.fillRect(sign*71-3,-11,6,22);
+      c.fillStyle=gold; c.fillRect(sign*80-3,-3,6,6); c.fillStyle=jade;
+    }
+    caption(c,"闪避反击",0,1,28,jade,ink);
+    c.restore();
+    if(t<.1 && !quiet)return;
+    const tx=Math.round(clamp(bx,66,w-66));
+    let ty=clamp(by-(quiet?20:56*t),30,h-30);
+    if(Math.abs(cx-tx)<158 && Math.abs(cy-ty)<52)ty=cy<90?cy+57:cy-57;
+    c.save(); c.globalAlpha=clamp((1-t)*4,0,1);
+    caption(c,f.amount?"−"+f.amount:"护身",tx,Math.round(ty),34,"#fff49c",ink);
+    c.restore();
+  }
+  return {lotus:lotus,skill:skill,bossCast:bossCast,parry:parry};
 })();

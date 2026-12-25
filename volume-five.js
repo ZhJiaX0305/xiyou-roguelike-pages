@@ -102,7 +102,7 @@ var FifthVolume=(function(){
         f.radius=45/s.bossScale;
       }
       boss.moving=false;face(boss,p.x-boss.x,p.y-boss.y);
-      boss.skillIndex++;boss.cast={kind,duration:delay,remaining:delay};
+      boss.skillIndex++;boss.cast={kind,name,duration:delay,remaining:delay};
       s.bossEffects=[f];s.hudNext=0;
       chime([[392,587],[494,370],[659,784],[196,147]][phase],.26);
     }
@@ -433,8 +433,9 @@ var FifthVolume=(function(){
       [[4,424,295,363,156],[327,424,287,363,469],[629,420,309,369,779],[957,420,283,369,1093]],
       [[20,848,256,384,145],[342,848,247,384,458],[646,844,266,393,786],[959,844,268,393,1099]]
     ];
+    function bossHeight(){return [154,153,156,169][phase] * (chapter===18 && s.challenge?.special ? 1.2 : 1);}
     function actor(e){
-      if(e.boss)sprite(e,phase===0||phase===3?sheets.lords:sheets.ladies,frames[phase],[154,153,156,169][phase],colors[phase]);
+      if(e.boss)sprite(e,phase===0||phase===3?sheets.lords:sheets.ladies,frames[phase],bossHeight(),colors[phase]);
       else sprite(e,sheets.mob,mobs[chapter-16],61,colors[phase]);
     }
     function scenery(){
@@ -469,7 +470,7 @@ var FifthVolume=(function(){
         else path([x,y,x-2,y+6],"#ffc05eab",2);
       }
     }
-    return {stunned:()=>stun>0,spawn,defeat,update,label,draw,scenery,shadow,actor,control:()=>!!fx||stun>0};
+    return {stunned:()=>stun>0,spawn,defeat,update,label,draw,scenery,shadow,bossHeight,actor,control:()=>!!fx||stun>0};
   }
   return {prepare,create};
 })();
