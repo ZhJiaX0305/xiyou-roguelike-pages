@@ -177,35 +177,56 @@ button:not(:disabled):active{transform:translateY(2px)}
 .field{display:flex;flex-direction:column;position:relative;flex:1;min-height:0;overflow:hidden}
 canvas{flex:1;min-height:0;display:block;width:100%;height:100%;cursor:crosshair;touch-action:none}
 #gameCanvas{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
-#movePad{
-  position:absolute;top:0;left:0;z-index:2;pointer-events:none;
-  width:112px;height:112px;margin:-56px;border-radius:50%;
+.move-pad{
+  position:absolute;z-index:2;pointer-events:none;
+  width:112px;height:112px;border-radius:50%;
   background:radial-gradient(circle,#24152938 38%,#24152985 70%);
   border:2px solid #ffe1a3db;box-shadow:0 0 0 2px #38182c80,0 3px 7px #1c0d245c;
 }
-#movePad:before,#movePad:after,#moveKnob,#moveKnob:after{
+#movePad{top:0;left:0;margin:-56px}
+.move-pad:before,.move-pad:after,.move-knob,.move-knob:after{
   content:"";position:absolute;left:50%;top:50%;
 }
-#movePad:before{
+.move-pad:before{
   width:90px;height:90px;margin:-45px;border:1px dashed #ffdf9c94;border-radius:50%;
 }
-#movePad:after{
+.move-pad:after{
   width:7px;height:7px;margin:-3.5px;transform:rotate(45deg);
   box-shadow:35px 35px #ffe8b1,-35px 35px #ffe8b1,35px -35px #ffe8b1,-35px -35px #ffe8b1;
 }
-#moveKnob{
+.move-knob{
   width:38px;height:38px;margin:-19px;border-radius:50%;border:2px solid #fff0bb;
   background:linear-gradient(#ffcf72ed,#d97126e6);box-shadow:0 2px 5px #200d22a6,inset 0 0 0 3px #76371a99;
 }
-#moveKnob:after{
+.move-knob:after{
   width:10px;height:10px;margin:-5px;transform:rotate(45deg);
   background:#fff1b9;box-shadow:0 0 0 2px #9a481e;
 }
-#movePad:not([hidden])~.control-hint{visibility:hidden}
+#moveGuide{
+  left:clamp(18px,6vw,56px);bottom:clamp(102px,14vh,148px);
+  transform-origin:bottom left;transition:opacity .35s;
+}
+#moveGuide svg{display:block;width:100%;filter:drop-shadow(0 1px 2px #241529)}
+#moveGuide .move-knob{animation:show-drag 2.4s ease-in-out 3}
+@keyframes show-drag{0%,20%,80%,100%{transform:none}45%,55%{transform:translate(13px,-9px)}}
+#moveGuide b{
+  position:absolute;top:calc(100% + 9px);left:50%;transform:translateX(-50%);
+  padding:3px 10px;border-radius:12px;background:#241529bc;color:#fff0bb;
+  white-space:nowrap;font-size:13px;line-height:18px;letter-spacing:1px;
+}
+#moveGuide b:last-child{display:none}
+@media(any-pointer:coarse){
+  .control-hint,#moveGuide b:first-of-type{display:none}
+  #moveGuide b:last-child{display:block}
+}
+#game.steered #moveGuide{opacity:.38}
+#game.steered #moveGuide b{display:none}
+#game.steered #moveGuide .move-knob{animation:none}
+@media(max-width:360px),(max-height:640px){#moveGuide{transform:scale(.84)}}
+@media(max-height:480px){#moveGuide{transform:scale(.76);bottom:112px}}
+#movePad:not([hidden])~#moveGuide,#movePad:not([hidden])~.control-hint{visibility:hidden}
 .control-hint{position:absolute;bottom:9px;pointer-events:none;text-align:center;width:100%;color:#fff3d8;text-shadow:1px 1px 4px black;font-size:12px;animation:fade 7s forwards}
-.control-hint b{display:none}
 #game:has(#bossTrack:not(.hidden)) .control-hint{display:none}
-@media(pointer:coarse){.control-hint span{display:none}.control-hint b{display:inline}}
 @keyframes fade{0%,70%{opacity:1}100%{opacity:0}}
 .skill-bar{border-top:3px solid #bc814d;padding-bottom:max(11px,env(safe-area-inset-bottom))}
 .tally{color:var(--muted);font-size:11px;text-align:center}

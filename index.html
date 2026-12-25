@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/pixel/crown-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/pixel/crown-32.png">
   <link rel="preload" as="image" href="./assets/pixel/runtime/tang-sanzang.webp">
-  <link rel="stylesheet" href="./style.css?rev=7b55d107d698ce51">
+  <link rel="stylesheet" href="./style.css?rev=fc1c2b0462b69672">
   <link rel="stylesheet" href="./chapter-hud.css?rev=7222efa3273567dd">
 </head>
 <body>
@@ -252,9 +252,14 @@
         </div>
       </div>
       <div id="eventLine" role="timer" class="hidden"></div>
-      <canvas id="gameCanvas" width="720" height="1120"></canvas>
-      <div id="movePad" aria-hidden="true" hidden><i id="moveKnob"></i></div>
-      <div class="control-hint"><span>方向键 / WASD 移动　空格闪避　Q 助战　Esc 暂停</span><b>按住任意位置拖动摇杆 · 松手停止</b></div>
+      <canvas id="gameCanvas" width="720" height="1120" aria-label="战场，按住任意位置拖动移动，松手停止。也可用鼠标或方向键移动。"></canvas>
+      <div id="movePad" class="move-pad" aria-hidden="true" hidden><i id="moveKnob" class="move-knob"></i></div>
+      <div id="moveGuide" class="move-pad" aria-hidden="true">
+        <svg viewBox="0 0 108 108" fill="#fff0bb"><path d="M46 23l8-8 8 8-8-3z M46 85l8 8 8-8-8 3z M23 46l-8 8 8 8-3-8z M85 46l8 8-8 8 3-8z"/></svg>
+        <i class="move-knob"></i>
+        <b>拖动摇杆移动</b><b>任意位置拖动</b>
+      </div>
+      <div class="control-hint"><span>方向键 / WASD 移动　空格闪避　Q 助战　Esc 暂停</span></div>
       </div>
       <div class="skill-bar">
         <div class="tally">降妖<b id="kills">0</b></div>
@@ -390,6 +395,6 @@
   <script src="./boss-fury.js?rev=4ce2828d90f94b49"></script>
   <script src="./hard-mode.js?rev=bef14bc381171866"></script>
   <script src="./game-audio.js?rev=ecde086a61fba96b" data-bank-src="./audio-bank.js?rev=b28fc3f661352240"></script>
-  <script src="./app.js?rev=2580cfabfed82726"></script>
+  <script src="./app.js?rev=9db3ecbf556b92bf"></script>
 </body>
 </html>

@@ -984,11 +984,25 @@
     input.y = (e.clientY - rect.top) * canvas.height / rect.height;
     input.pointer = true;
   }
-  canvas.addEventListener("mousedown", setMouseTarget);
-  canvas.addEventListener("mousemove", setMouseTarget);
-  canvas.addEventListener("mouseup", function () { input.pointer = false; });
-  canvas.addEventListener("mouseleave", function () { input.pointer = false; });
-  // Touch directions are measured in CSS pixels, independent of camera and canvas scale.
+  // Dragging the guide with a mouse uses the same floating stick as touch.
+  canvas.addEventListener("mousedown", function (e) {
+    if (!fighting() || stick) return;
+    var rect = $("moveGuide").getBoundingClientRect(), radius = rect.width/2;
+    if (e.button === 0 && Math.hypot(e.clientX-rect.left-radius,e.clientY-rect.top-radius) <= radius)
+      startStick(e,"mouse");
+    else setMouseTarget(e);
+  });
+  canvas.addEventListener("mousemove", function (e) {
+    if (stick && stick.id === "mouse") dragStick(e);
+    else setMouseTarget(e);
+  });
+  function endMouse() {
+    input.pointer = false;
+    if (stick && stick.id === "mouse") releaseStick();
+  }
+  canvas.addEventListener("mouseup", endMouse);
+  canvas.addEventListener("mouseleave", endMouse);
+  // Directions are measured in CSS pixels, independent of camera and canvas scale.
   var stick = null, pad = $("movePad"), knob = $("moveKnob");
   // The farthest reversal takes the floating radius plus the center dead zone.
   var stickRadius = 18, stickDeadZone = 3;
@@ -1006,20 +1020,15 @@
       if (e.changedTouches[i].identifier === stick.id) return e.changedTouches[i];
     }
   }
-  canvas.addEventListener("touchstart", function (e) {
-    e.preventDefault();
-    if (!fighting() || stick) return;
-    var point = e.changedTouches[0], bounds = pad.parentElement.getBoundingClientRect();
+  function startStick(point,id) {
+    var bounds = pad.parentElement.getBoundingClientRect();
     input.pointer = false;
-    stick = {id:point.identifier, x:point.clientX, y:point.clientY, dx:0, dy:0, left:bounds.left, top:bounds.top};
+    stick = {id:id, x:point.clientX, y:point.clientY, dx:0, dy:0, left:bounds.left, top:bounds.top};
     placePad();
     knob.style.transform = "none";
     pad.hidden = false;
-  }, {passive:false});
-  canvas.addEventListener("touchmove", function (e) {
-    e.preventDefault();
-    var point = movingFinger(e);
-    if (!point) return;
+  }
+  function dragStick(point) {
     var dx = point.clientX-stick.x, dy = point.clientY-stick.y;
     var distance = Math.hypot(dx,dy);
     // Let the base follow long swipes so reversing never requires retracing the swipe.
@@ -1033,6 +1042,17 @@
     stick.dx = distance < stickDeadZone ? 0 : dx;
     stick.dy = distance < stickDeadZone ? 0 : dy;
     knob.style.transform = "translate(" + stick.dx + "px," + stick.dy + "px)";
+  }
+  canvas.addEventListener("touchstart", function (e) {
+    e.preventDefault();
+    if (!fighting() || stick) return;
+    var point = e.changedTouches[0];
+    startStick(point,point.identifier);
+  }, {passive:false});
+  canvas.addEventListener("touchmove", function (e) {
+    e.preventDefault();
+    var point = movingFinger(e);
+    if (point) dragStick(point);
   }, {passive:false});
   function endTouch(e) {
     if (movingFinger(e)) releaseStick();
@@ -1099,6 +1119,7 @@
   }
   function movePlayer(dt) {
     var p = state.player, rush = state.dash, dir = moveVector(), distance = p.speed * 60 * dt;
+    if (dir) state.hasSteered = true;
     state.dashCD = state.dashCD <= dt+1e-8 ? 0 : state.dashCD - dt;
     state.echoes = state.echoes.filter(function (e) { e.age += dt; return e.age < .24; });
     if (rush) {
@@ -2970,6 +2991,7 @@
     }
     if(state.sceneArt && $("dashBtn").style.setProperty) $("dashBtn").style.setProperty("--charge",Math.round(100*(1-state.dashCD/(state.dashDuration || dashInterval(p))))+"%");
     game.classList.toggle("skill-notice",!!state.skillNotice);
+    game.classList.toggle("steered",!!state.hasSteered);
     $("eventLine").classList.toggle("hidden",!state.lotus);
     if (state.lotus) setLabel("eventLine","金莲可拾取，攻击 +15%，剩余 "+Math.ceil(state.lotus.left)+" 秒");
     var boss = state.bossSpawned && state.enemies.find(function(e){return e.boss && !e.dead;});
