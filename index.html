@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/pixel/crown-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/pixel/crown-32.png">
   <link rel="preload" as="image" href="./assets/pixel/runtime/tang-sanzang.webp">
-  <link rel="stylesheet" href="./style.css?rev=a36d99139e4aac7c">
+  <link rel="stylesheet" href="./style.css?rev=7b55d107d698ce51">
   <link rel="stylesheet" href="./chapter-hud.css?rev=7222efa3273567dd">
 </head>
 <body>
@@ -306,16 +306,37 @@
     </section>
 
     <section id="result" class="screen result-screen hidden">
-      <div class="result-content"><img id="resultArt" alt=""><div id="resultStamp" class="result-stamp">功德圆满</div>
-      <p class="eyebrow" id="resultChapter"></p>
-      <h2 id="resultTitle">孙悟空，归队。</h2>
-      <p id="resultCopy" class="result-copy"></p>
-      <p id="summary"></p>
-      <div id="resultLinks"></div>
-      <div id="resultBuild"></div>
-      <div id="coinBreakdown"></div>
-      <div class="result-card"><div><span>本局金币</span><strong id="resultCoins">0</strong></div><div><span>累计金币</span><strong id="resultTotalCoins">0</strong></div></div>
-      <div id="resultActions" class="menu-actions"></div></div>
+      <div class="result-content">
+        <div id="resultScroll" tabindex="0" role="region" aria-label="本局战报">
+          <div id="resultBody">
+            <header class="result-heading">
+              <img id="resultArt" alt="">
+              <div>
+                <div id="resultStamp" class="result-stamp">功德圆满</div>
+                <p class="eyebrow" id="resultChapter"></p>
+                <h2 id="resultTitle">孙悟空，归队。</h2>
+              </div>
+            </header>
+            <p id="resultCopy" class="result-copy"></p>
+            <p id="summary"></p>
+            <div class="result-rewards">
+              <div class="result-card">
+                <div><span>本局金币</span><strong id="resultCoins">0</strong></div>
+                <div><span>累计金币</span><strong id="resultTotalCoins">0</strong></div>
+              </div>
+              <div id="coinBreakdown"></div>
+            </div>
+            <div id="resultLinks"></div>
+            <div id="resultBuild"></div>
+          </div>
+        </div>
+        <footer class="result-footer">
+          <button type="button" id="resultMore" class="hidden" aria-controls="resultScroll">
+            <span id="resultMoreText">上滑或点此查看更多</span><i aria-hidden="true"></i>
+          </button>
+          <div id="resultActions" class="menu-actions"></div>
+        </footer>
+      </div>
     </section>
     <dialog class="modal-card" id="audioSettings" aria-labelledby="audioTitle">
       <h2 id="audioTitle">声音设置</h2>
@@ -369,6 +390,6 @@
   <script src="./boss-fury.js?rev=4ce2828d90f94b49"></script>
   <script src="./hard-mode.js?rev=bef14bc381171866"></script>
   <script src="./game-audio.js?rev=ecde086a61fba96b" data-bank-src="./audio-bank.js?rev=b28fc3f661352240"></script>
-  <script src="./app.js?rev=1ba5efef03544fe8"></script>
+  <script src="./app.js?rev=2580cfabfed82726"></script>
 </body>
 </html>

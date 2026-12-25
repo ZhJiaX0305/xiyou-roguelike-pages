@@ -637,11 +637,49 @@
       state.skillCategory = selected.dataset.category;
       var scroll = this.parentElement;
       scroll.scrollTop = Math.min(scroll.scrollTop, this.offsetTop);
+    } else if (this === $("resultBuild")) {
+      // Both categories share the report's single scrolling surface.
+      resultScroll.scrollTop = this.offsetTop;
+      updateResultHint();
     } else this.scrollTop = 0;
   }
   $("skillsPage").addEventListener("click", switchSkillGroup);
   $("currentSkillsList").addEventListener("click", switchSkillGroup);
   $("resultBuild").addEventListener("click", switchSkillGroup);
+
+  var resultScroll = $("resultScroll"), resultMore = $("resultMore");
+  function resultAtEnd() {
+    return resultScroll.scrollTop + resultScroll.clientHeight >= resultScroll.scrollHeight - 2;
+  }
+  function updateResultHint() {
+    if (!resultScroll.clientHeight) return;
+    // Include the space freed by hiding the hint, so short reports never
+    // get stuck with a button that causes its own overflow.
+    var fits = $("resultBody").offsetHeight <= resultScroll.clientHeight + resultMore.offsetHeight + 1;
+    resultMore.classList.toggle("hidden", fits);
+    if (fits) return;
+    var end = resultAtEnd();
+    resultMore.classList.toggle("at-end", end);
+    var label = end ? "返回顶部" : "上滑或点此查看更多";
+    if ($("resultMoreText").textContent !== label) $("resultMoreText").textContent = label;
+  }
+  resultMore.addEventListener("click", function () {
+    // Keep a little overlap so the next page starts with familiar text.
+    var jump = Math.max(1, Math.floor(resultScroll.clientHeight * .8));
+    var top = resultAtEnd() ? 0 : resultScroll.scrollTop + jump;
+    if (resultScroll.scrollTo) resultScroll.scrollTo({top:top, behavior:quietMotion ? "auto" : "smooth"});
+    else resultScroll.scrollTop = top;
+  });
+  resultScroll.addEventListener("scroll", updateResultHint, {passive:true});
+  if (typeof ResizeObserver !== "undefined") {
+    var resultObserver = new ResizeObserver(function () { requestAnimationFrame(updateResultHint); });
+    resultObserver.observe(resultScroll);
+    resultObserver.observe($("resultBody"));
+  } else {
+    $("resultLinks").addEventListener("toggle", updateResultHint, true);
+    $("resultArt").addEventListener("load", updateResultHint);
+    if (window.addEventListener) window.addEventListener("resize", updateResultHint);
+  }
   function selectGuidePage(key) {
     guidePages.forEach(function (name) {
       var active = name === key, tab = $(name+"Tab"), page = $(name+"Page");
@@ -4406,14 +4444,14 @@
       (state.formation && state.formation.hits ? " · 破阵 "+state.formation.hits+" 次" : "");
     $("resultLinks").innerHTML = skillLinks(state.player, true);
     $("resultBuild").innerHTML = learnedSkillGroups(state.player, "result");
-    $("resultBuild").scrollTop = 0;
     globalThis.TangAudio?.setScene(null);
     globalThis.TangAudio?.play(win ? "win" : "loss");
     $("resultCoins").textContent = state.runCoins; $("resultTotalCoins").textContent = meta.coins;
-    if ($("resultBuild").parentElement) $("resultBuild").parentElement.scrollTop = 0;
     var hasNext = win && !state.rank && state.chapter<lastChapter && (!state.hard || meta[clearKey(state.chapter+1)]);
     var ascend=win && state.hard && state.rank<5 ? '<button class="primary-btn" data-action="ascend">挑战'+skyNames[state.rank+1]+'天劫</button>' : '';
     $("resultActions").innerHTML = ascend + (hasNext ? '<button class="primary-btn" data-action="next">' + (state.hard ? "下一章·困难" : "前往下一章") + '</button>' : '') + '<button class="primary-btn" data-action="again">' + (win ? "重游本章" : "再闯一次") + '</button><button class="ghost-btn" data-action="menu">返回首页</button><button class="ghost-btn" data-action="share">分享战绩</button>';
+    resultScroll.scrollTop = 0;
+    updateResultHint();
   }
 
   function shareResult() {
