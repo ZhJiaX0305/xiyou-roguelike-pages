@@ -390,6 +390,7 @@
     var profile = { sky:sky, hardClears: (Number(data.hardClears) || 0) & 0x3ffff, training: trainingLevels(data.training), firstPrizesPaid: !!data.firstPrizesPaid, coins: Math.max(0, Math.floor(Number(data.coins) || 0)), wukong: !!data.wukong, whiteDragon: !!data.whiteDragon, bajie: !!data.bajie, windCleared: !!data.windCleared, shaseng: !!data.shaseng, templeCleared: !!data.templeCleared, boneCleared: !!data.boneCleared, starCleared: !!data.starCleared, lotusCleared: !!data.lotusCleared, lionCleared: !!data.lionCleared, flameCleared: !!data.flameCleared, riverCleared: !!data.riverCleared, ritualCleared: !!data.ritualCleared, iceCleared: !!data.iceCleared, oxCleared: !!data.oxCleared, springCleared: !!data.springCleared, venomCleared: !!data.venomCleared, emberCleared: !!data.emberCleared, companion: selectedCompanion(data), upgrades: data.upgrades || 0, luck: clamp(Math.floor(Number(data.luck) || 0), 0, 20), summonLevel: clamp(Math.floor(Number(data.summonLevel) || 0), 0, 50) };
     profile.trainingSpent = Number.isSafeInteger(data.trainingSpent) && data.trainingSpent >= 0
       ? data.trainingSpent : previousTrainingSpent(profile);
+    if(window.DragonHorse) DragonHorse.restore(profile,data);
     return profile;
   }
   function coinRate(luck) { return 27 + clamp(luck || 0, 0, 20) / 2; }
@@ -712,13 +713,15 @@
     $("camp").classList.toggle("training-open",key === "train" || key === "ally");
     if (trainingUI) trainingUI.open(key);
     $("camp").classList.toggle("guide-open",key === "guide");
-    ["train","ally","guide","memory"].forEach(function (k) { $(k + "Panel").classList.toggle("hidden", k !== key); });
+    $("camp").classList.toggle("mount-open",key==="mount");
+    ["train","ally","guide","memory","mount"].forEach(function (k) { $(k + "Panel").classList.toggle("hidden", k !== key); });
     show($("camp")); $("campClose").closest(".modal-card").scrollTop = 0;
     if (key === "guide") selectGuidePage("rules");
+    if (key === "mount") stable.open();
     globalThis.TangAudio?.play("tap");
   }
-  ["train","ally","guide"].forEach(function (key, index) {
-    $(key + "Btn").addEventListener("click",function(){ openCamp(key, ["修行","护法","西行图鉴"][index]); });
+  ["train","ally","guide","mount"].forEach(function (key, index) {
+    $(key + "Btn").addEventListener("click",function(){ openCamp(key, ["修行","护法","西行图鉴","白龙马"][index]); });
   });
   for (var spark = 0; spark < 44; spark++) {
     var mote = document.createElement("i");
@@ -879,6 +882,7 @@
     refreshJourneyMap();
     $("menuUnlock").textContent = "唐僧" + (meta.wukong ? " · 悟空" : "") + (meta.whiteDragon ? " · 白龙马" : "") + (meta.bajie ? " · 八戒" : "") + (meta.shaseng ? " · 沙悟净" : "");
     if (trainingUI) trainingUI.render(meta);
+    if (stable) stable.refresh();
     $("luckCoinRate").textContent = coinRate(meta.luck) + "%";
     $("luckRates").innerHTML = rarityChances(meta.luck).map(function (rate, i) {
       return '<span class="rarity-' + i + '">' + rarities[i].name + '<b>' + num(rate) + '%</b></span>';
@@ -892,6 +896,9 @@
       saveMeta();
       trainingUI.render(meta);
     }
+  });
+  var stable=window.DragonHorse && $("mountPanel").querySelectorAll && DragonHorse.menu($,meta,tangSheet,function(){
+    saveMeta();updateMenu();globalThis.TangAudio?.play("tap");
   });
   creditOldClears();
   updateMenu();
@@ -1143,6 +1150,7 @@
     state.paths?.slide(p,x,y);
     var moved = Math.hypot(p.x-x,p.y-y);
     p.moving = moved > .01;
+    if(state.mount && p.moving)state.bearing=Math.abs(p.x-x)>Math.abs(p.y-y)?(p.x>x?1:3):(p.y>y?0:2);
     followPlayer();
     return Math.min(moved,dt*120);
   }
@@ -1375,6 +1383,7 @@
       $("pauseTraits").innerHTML=detail+traitList(state.challenge.keys);
     }
     if (!practice) applyTraining(state);
+    if (!practice && window.DragonHorse) DragonHorse.saddle(state,meta);
     if(rank){
       if(state.challenge.has("exile"))state.summonDuration*=.7;
       if(state.challenge.has("mortal"))state.reviveReady=false;
@@ -1411,6 +1420,7 @@
     clearMotion(); state.paused = !state.paused;
     globalThis.TangAudio?.play("tap");
     $("pauseStats").textContent = formatTime(state.time) + " · 降妖 " + state.kills + " · 金莲 " + state.flowers + " · 闪避反击 " + state.counters;
+    if (state.mount) $("pauseStats").textContent += " · "+state.mount.name+"（移速 +10%）";
     $("pauseOverlay").classList.toggle("hidden",!state.paused);
     lastTime = performance.now(); updateHUD();
   }
@@ -2264,7 +2274,7 @@
   }
   function staffCast(p,target,time,step){
     var duration=Math.min(.36,p.attackRate*.78,3.24/p.projectileSpeed);
-    return {angle:Math.atan2(target.y-p.y,target.x-p.x),time:time,y:p.y,step:step,duration:duration};
+    return {angle:Math.atan2(target.y-p.y,target.x-p.x),time:time,y:p.y,step:step,duration:duration,riding:!!state.mount};
   }
   function autoAttack(dt) {
     var p = state.player, target = selectTarget(p,p.range,{basic:true});
@@ -3524,13 +3534,15 @@
   }
   function drawPlayer() {
     var p = state.player, sc = depthScale(p.y)*(state.sceneArt?1.12:1);
-    if (!quietMotion) state.echoes.forEach(function(e){
+    if (!quietMotion && !state.mount) state.echoes.forEach(function(e){
       ctx.save(); ctx.translate(Math.round(screenX(e.x)),Math.round(screenY(e.y))); ctx.scale(sc,sc);
       ctx.globalAlpha = .45*(1-e.age/.24); if(state.sceneArt && state.sceneArt.props)ctx.translate(0,-11); monkFrame(e);
       ctx.fillStyle = "#86fff1"; ctx.fillRect(-15,-15,30,4); ctx.restore();
     });
     ctx.save(); ctx.translate(Math.round(screenX(p.x)),Math.round(screenY(p.y))); ctx.scale(sc,sc);
-    if(state.sceneArt && state.sceneArt.props){
+    if(state.mount){
+      if(p.moving && state.sceneArt?.wet?.(p))GorgeArt.ripple(ctx,state.time,quietMotion);
+    }else if(state.sceneArt && state.sceneArt.props){
       ctx.fillStyle="#35112755";ctx.fillRect(-19,-3,42,6);ctx.fillRect(-15,-5,32,2);ctx.fillRect(-15,3,33,2);
       ctx.fillStyle="#210f2088";ctx.fillRect(-11,-2,25,4);
       ctx.translate(0,-11);
@@ -3539,7 +3551,8 @@
     }
     if(state.honor>=3)lotusGlory();
     if (state.hurtTimer>.22 && !quietMotion) ctx.globalAlpha = .68;
-    if (state.sceneArt) MountainArt.monk(state,ctx,monkFrame,quietMotion,tangSheet);
+    if (state.mount) DragonHorse.draw(ctx,state,tangSheet,quietMotion);
+    else if (state.sceneArt) MountainArt.monk(state,ctx,monkFrame,quietMotion,tangSheet);
     else if (!StaffArt.draw(state,ctx,tangSheet,quietMotion,monkFrame)) monkFrame(p);
     ctx.globalAlpha=1;
     if (p.skills.robe || state.dash || (state.summon && state.summon.companion==="shaseng")) {
@@ -3547,7 +3560,7 @@
       ctx.fillStyle = dashActive ? "#a3ffeb" : state.summon && state.summon.companion==="shaseng" ? "#8edcff" : "#ffe890";
       for (var i=0;i<48;i++) {
         var a = time*1.5+i*Math.PI/24, size = i%6 ? 3 : 7;
-        var dx = Math.round(Math.cos(a)*46), dy = Math.round(-27+Math.sin(a)*57);
+        var dx = Math.round(Math.cos(a)*(state.mount?59:46)), dy = Math.round((state.mount?-40:-27)+Math.sin(a)*57);
         ctx.globalAlpha = i%6 ? .72 : 1;
         var half = Math.floor(size/2);
         ctx.fillRect(dx-half,dy-half,size,size);
@@ -4427,6 +4440,7 @@
     if (state.coinFlight) state.coinFlight.clear();
     $("toast").classList.remove("show"); state.running = false; cancelAnimationFrame(raf);
     settleCoins(win);
+    const ownedBefore=win && window.DragonHorse && DragonHorse.skins.map(s=>DragonHorse.owns(meta,s.id));
     var newer = extraChapters[state.chapter];
     var firstSky=win && state.rank>meta.sky[state.chapter-1];
     if(win && state.rank)meta.sky[state.chapter-1]=Math.max(state.rank,meta.sky[state.chapter-1]);
@@ -4461,6 +4475,10 @@
       }
       $("resultCopy").textContent += "　本局劫难 · "+state.challenge.names;
     } else if (win) $("resultCopy").textContent += "　本章困难模式已开放。";
+    if(ownedBefore) for(const s of DragonHorse.skins){
+      if(!ownedBefore[s.id] && DragonHorse.owns(meta,s.id))
+        $("resultCopy").textContent+="　解锁坐骑 · "+s.name+(s.id===0?"，第三关起骑乘，移速 +10%。":"，可在首页「坐骑」中装备。");
+    }
     $("resultChapter").textContent = state.rank ? "十八关圆满进度 · "+meta.sky.filter(function(n){return n===5;}).length+" / 18" : $("chapterLabel").textContent;
     $("summary").textContent = formatTime(state.time)+" · Lv."+state.player.level+" · 降妖 "+state.kills+" · 金莲 "+state.flowers+" · 反击 "+state.counters+
       (state.formation && state.formation.hits ? " · 破阵 "+state.formation.hits+" 次" : "");

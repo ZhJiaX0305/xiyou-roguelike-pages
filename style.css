@@ -739,3 +739,52 @@ canvas{flex:1;min-height:0;display:block;width:100%;height:100%;cursor:crosshair
 }
 #pauseTraits summary{cursor:pointer;color:#ffe092;line-height:2}
 #phaseTicks.awakened{opacity:.9}
+
+/* White Dragon Horse */
+#steedIcon{width:29px;height:29px;flex:none;pointer-events:none}
+#homeHorse,#routeHorse,.riding .pilgrim img{display:none}
+.riding #homeHorse{display:block;position:relative;left:-10%;width:120%;height:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 5px #210f1c55)}
+.menu-screen .menu-actions{width:98%;max-width:510px;display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding-inline:8px}
+.menu-screen .menu-actions button{min-width:0;padding:7px 0;gap:4px}
+@media(max-width:980px){
+ .menu-screen .menu-actions button{font-size:14px}
+ .menu-screen .menu-actions .pixel-icon,#steedIcon{width:24px;height:24px}
+}
+@media(max-aspect-ratio:1/1){
+ .riding #routeHorse{display:block;pointer-events:none;position:absolute;bottom:calc(100% - var(--vista) - 10px);right:3%;height:var(--vista);width:auto;filter:drop-shadow(1px 3px #2a152565)}
+}
+#camp.mount-open .modal-card{position:relative;width:min(100%,468px);padding:18px}
+#camp.mount-open .panel-heading{padding:0 0 10px;position:static;box-shadow:none;background:none}
+#camp.mount-open .balance{margin:0 0 12px;font-size:13px}
+.steed-view{position:relative;isolation:isolate;overflow:hidden;height:clamp(158px,28vh,225px);border:2px solid #a97845;background:#224658 url("./assets/pixel/water-gorge-bg.webp") center 56% /cover}
+.steed-view:before{content:"";position:absolute;inset:0;background:linear-gradient(#15143160,transparent 60%,#142034bc)}
+#steedStage{position:relative;height:100%;width:100%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 3px 1px #16122960)}
+#steedCount,#steedTurn{position:absolute;z-index:1;top:8px;font-size:12px;color:#ffebb0}
+#steedCount{left:0;background:#21182fce;padding:4px 10px}
+#steedTurn{right:8px;padding:5px 10px}
+.steed-poses,.steed-actions{display:flex;gap:8px}
+.steed-poses{background:#201626;padding:5px}
+.steed-poses button{flex:1;padding:6px 0;color:#ead3bd;font-size:13px;background:transparent;border:1px solid transparent}
+.steed-poses button[aria-pressed=true]{color:#ffe9ad;background:#5c3532;border-color:#ecb667}
+#steedList{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:17px 0 10px}
+#steedList button{position:relative;border:2px solid #775455;min-width:0;padding:0;background:linear-gradient(transparent,#221625bc),var(--tint)}
+#steedList canvas{width:100%;height:auto;pointer-events:none}
+#steedList button.locked canvas{opacity:.73}
+#steedList button[aria-pressed=true]{border-color:#fff6b3;box-shadow:0 0 0 2px #d98032,0 0 10px #ffac394f}
+#steedList button.locked:before{content:"";position:absolute;bottom:6px;right:4px;width:4px;height:5px;border:2px solid #eadac1;border-radius:4px}
+#steedList button.locked:after{content:"";position:absolute;bottom:2px;right:2px;width:12px;height:8px;background:#f1ddaf;box-shadow:0 1px #391c21}
+#steedList button.equipped:after{content:"✓";position:absolute;right:0;bottom:0;color:white;background:#147355;padding:1px 4px;font-size:12px}
+.steed-info{text-align:center;font-size:14px;color:var(--muted);line-height:1.65}
+.steed-info h3{font:900 23px/1.5 var(--serif);color:#fff2ce;margin:0}
+#steedGoal{display:block;color:var(--gold);margin:4px 0 12px}
+.steed-actions button{font-size:14px;padding:10px 4px}
+#steedWalk{flex:2}#steedAction{flex:3}
+.steed-rule{text-align:center;margin:14px 0 0;font-size:12px;color:#cdb49f}
+@media(max-width:370px),(max-height:640px){
+ #camp.mount-open .modal-card{padding:13px}
+ #camp.mount-open .balance{margin-bottom:7px}
+ #steedList{margin:11px 0 7px;gap:4px}
+ .steed-info{font-size:13px}
+ .steed-info h3{font-size:19px}
+ .menu-screen .menu-actions{gap:6px}
+}

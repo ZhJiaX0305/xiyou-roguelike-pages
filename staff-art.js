@@ -210,7 +210,7 @@ var StaffArt = (function(){
       grip(c,sheet,q);
     }
     c.restore();
-    lowerBody(c,p,frame);
+    if(frame)lowerBody(c,p,frame);
     c.save();c.scale(q.side,1);
     if(q.row===0)frontShoulder(c,q);
     torso(c,sheet,q);
@@ -235,6 +235,15 @@ var StaffArt = (function(){
     cast(c,sheet,a,age,p,frame);
     return true;
   }
+  // Keep the rider seated. Only the torso and staff turn to aim at enemies.
+  function rider(s,c,sheet,facing,quiet){
+    const p=s.player,attack=p.windup||p.strike;
+    if(!quiet&&!s.dash&&attack&&s.time-attack.time<attack.duration){
+      cast(c,sheet,attack,s.time-attack.time,p,null);
+    }else{
+      cast(c,sheet,{angle:[Math.PI/2,0,-Math.PI/2,Math.PI][facing],duration:1},1,p,null);
+    }
+  }
   function bead(c,x,y,b,quiet,time,scale){
     // Ease the first few visible pixels out of the staff tip. Simulation,
     // contact and ricochet positions remain in world coordinates.
@@ -244,8 +253,9 @@ var StaffArt = (function(){
       const weight=1-sat((t-release)/(.115*9/b.speed));
       if(weight){
         const tip=swingPose(a,release);
-        x+=(tip.x*tip.side*scale-b.vx*b.speed*60*(release+a.step))*weight;
-        y+=(tip.y*scale+22-b.vy*b.speed*60*(release+a.step))*weight;
+        const height=a.riding ? .84 : 1;
+        x+=(tip.x*tip.side*height*scale-b.vx*b.speed*60*(release+a.step))*weight;
+        y+=((tip.y*height-(a.riding?29:0))*scale+22-b.vy*b.speed*60*(release+a.step))*weight;
       }
     }
     c.save();c.translate(x,y-22);c.rotate(Math.atan2(b.vy,b.vx));
@@ -258,5 +268,5 @@ var StaffArt = (function(){
     c.fillStyle="#ffd344";c.fillRect(-6,-3,12,7);c.fillRect(-4,-6,8,12);
     c.fillStyle="#fffde2";c.fillRect(-2,-4,6,6);c.restore();
   }
-  return {draw,bead,walkSleeve};
+  return {draw,bead,walkSleeve,rider};
 })();
