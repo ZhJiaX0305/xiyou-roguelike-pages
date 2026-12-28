@@ -1150,7 +1150,7 @@
     state.paths?.slide(p,x,y);
     var moved = Math.hypot(p.x-x,p.y-y);
     p.moving = moved > .01;
-    if(state.mount && p.moving)state.bearing=Math.abs(p.x-x)>Math.abs(p.y-y)?(p.x>x?1:3):(p.y>y?0:2);
+    if(state.mount && p.moving)state.bearing=DragonHorse.profile(p.x-x,p.y-y)?(p.x>x?1:3):(p.y>y?0:2);
     followPlayer();
     return Math.min(moved,dt*120);
   }

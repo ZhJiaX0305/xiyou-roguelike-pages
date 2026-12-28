@@ -578,5 +578,7 @@ var DragonHorse = (function(){
       render();
     }};
   }
-  return {skins,owns,restore,equip,saddle,draw,menu};
+  // Reserve 22.5 degrees each side of vertical for front and back.
+  function profile(x,y){return Math.abs(x)>.4142*Math.abs(y);}
+  return {skins,owns,restore,equip,saddle,draw,menu,profile};
 })();

@@ -63,23 +63,24 @@ var StaffArt = (function(){
   // Positive X always points towards the weapon. The rear stroke lifts up,
   // the side stroke sweeps out, and a frontal stroke comes down across the robe.
   function swingPose(a,age){
-    const dx=Math.cos(a.angle),dy=Math.sin(a.angle),row=dy>.68?0:dy<-.68?2:1;
-    // Match the walk sheet's right hand: screen left in front view, right
-    // in back view. Aim across the body without mirroring the torso or grip.
+    const dx=Math.cos(a.angle),dy=Math.sin(a.angle);
+    const profile=a.riding&&DragonHorse.profile(dx,dy),downCut=profile&&dy>.68;
+    const row=profile?1:dy>.68?0:dy<-.68?2:1;
+    // Keep the right hand on the near side only when facing right.
     const side=row===0?-1:row===2?1:dx<0?-1:1;
     const aim=dx*side;
-    const t=age/a.duration,load=smooth((t+.25)/.25),cut=smooth(t/.24);
+    const t=age/a.duration,load=smooth((t+.25)/.25),cut=smooth(t/(downCut ? .2 : .24));
     const recover=smooth((t-.34)/.66),power=cut*(1-recover),lift=load*(1-cut);
     // Cast beside the bridle, keeping the right wrist outside the horse's ears.
     const mounted=a.riding&&row===0;
     const end=mounted?Math.PI-.1-aim*.4:row===0?Math.PI+.14-aim:
-      row===2?Math.asin(aim)-.22:Math.PI/2+Math.asin(dy)+.09;
+      row===2?Math.asin(aim)-.22:Math.PI/2+Math.asin(dy)+(downCut ? .16 : .09);
     const cock=row===2?1.18:row===0?.45:-.22;
     const angle=cock*lift+end*power;
     const wristShift=row===0&&!mounted?9*Math.max(0,aim)*power:0;
-    const hx=[19,17,18][row]+[4,3,3][row]*lift+[mounted?10:-14,9,-1][row]*power+wristShift;
+    const hx=[19,17,18][row]+[4,3,3][row]*lift+[mounted?10:-14,downCut?14:9,-1][row]*power+wristShift;
     const hy=[-20,-22,-22][row]-[8,7,3][row]*lift+[mounted?3:6,dy*6-1,-8][row]*power;
-    const reach=34+power*(row===0?1:8);
+    const reach=34+power*(row===0?1:downCut?14:8);
     return {side,row,angle,hx,hy,reach,power,lift,wristShift,t,mounted,
       x:hx+Math.sin(angle)*reach,y:hy-Math.cos(angle)*reach};
   }
@@ -108,9 +109,7 @@ var StaffArt = (function(){
   function weapon(c,sheet,q,heavy){
     const {hx,hy,angle,reach,t}=q;
     c.save();c.translate(hx,hy);c.rotate(angle);
-    // Extend the shaft through the grip. The rings and the brass ferrule
-    // come from the same side view as the monk.
-    // The tail recedes behind the wrist in a steep downward cast.
+    // Foreshorten the butt as the staff turns down.
     let end=65-reach-16*smooth((angle-1.85)/.85);
     if(q.mounted)end=Math.min(end,Math.max(7,(hx-17)/Math.max(.01,Math.sin(angle))));
     c.drawImage(sheet,224,506,17,80,-2.15,-reach+23,4.3,end+reach-26);
