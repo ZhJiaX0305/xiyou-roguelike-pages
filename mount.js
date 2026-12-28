@@ -491,7 +491,7 @@ var DragonHorse = (function(){
       const angle=[Math.PI/2,0,-Math.PI/2,Math.PI][dir];
       const heading={x:Math.cos(angle),y:Math.sin(angle)};
       const player={skills:{},moving:pose===1,walkDistance:time*118.8,heading};
-      if(pose===2)player.strike={angle,time:time-time%1.2+.09,duration:.42};
+      if(pose===2)player.strike={angle,riding:true,time:time-time%1.2+.09,duration:.42};
       const age=quiet?.12:(time%2)/3;
       const dash=rush?{...heading,left:.2-age,guard:1-age}:null;
       // A user-selected pose can show a still attack or dragon even with motion off.

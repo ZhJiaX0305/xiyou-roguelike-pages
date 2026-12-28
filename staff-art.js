@@ -70,15 +70,17 @@ var StaffArt = (function(){
     const aim=dx*side;
     const t=age/a.duration,load=smooth((t+.25)/.25),cut=smooth(t/.24);
     const recover=smooth((t-.34)/.66),power=cut*(1-recover),lift=load*(1-cut);
-    const end=row===0?Math.PI+.14-aim:
+    // Cast beside the bridle, keeping the right wrist outside the horse's ears.
+    const mounted=a.riding&&row===0;
+    const end=mounted?Math.PI-.1-aim*.4:row===0?Math.PI+.14-aim:
       row===2?Math.asin(aim)-.22:Math.PI/2+Math.asin(dy)+.09;
     const cock=row===2?1.18:row===0?.45:-.22;
     const angle=cock*lift+end*power;
-    const wristShift=row===0?9*Math.max(0,aim)*power:0;
-    const hx=[19,17,18][row]+[4,3,3][row]*lift+[-14,9,-1][row]*power+wristShift;
-    const hy=[-20,-22,-22][row]-[8,7,3][row]*lift+[6,dy*6-1,-8][row]*power;
+    const wristShift=row===0&&!mounted?9*Math.max(0,aim)*power:0;
+    const hx=[19,17,18][row]+[4,3,3][row]*lift+[mounted?10:-14,9,-1][row]*power+wristShift;
+    const hy=[-20,-22,-22][row]-[8,7,3][row]*lift+[mounted?3:6,dy*6-1,-8][row]*power;
     const reach=34+power*(row===0?1:8);
-    return {side,row,angle,hx,hy,reach,power,lift,wristShift,t,
+    return {side,row,angle,hx,hy,reach,power,lift,wristShift,t,mounted,
       x:hx+Math.sin(angle)*reach,y:hy-Math.cos(angle)*reach};
   }
   function swingTrail(c,a,q,ornaments,mount){
@@ -109,7 +111,8 @@ var StaffArt = (function(){
     // Extend the shaft through the grip. The rings and the brass ferrule
     // come from the same side view as the monk.
     // The tail recedes behind the wrist in a steep downward cast.
-    const end=65-reach-16*smooth((angle-1.85)/.85);
+    let end=65-reach-16*smooth((angle-1.85)/.85);
+    if(q.mounted)end=Math.min(end,Math.max(7,(hx-17)/Math.max(.01,Math.sin(angle))));
     c.drawImage(sheet,224,506,17,80,-2.15,-reach+23,4.3,end+reach-26);
     c.drawImage(sheet,222,587,21,26,-2.65,end-6,5.3,6.5);
     c.save();c.translate(0,-reach);
@@ -143,11 +146,13 @@ var StaffArt = (function(){
   const lowered=[10,-22,14,-25,17,-24,20,-22,20,-16,19,-12,16,-10,13,-12,11,-16];
   const raised= [11,-24,15,-27,18,-28,23,-30,24,-25,23,-20,20,-17,16,-15,12,-18];
   const folded= [ 5,-17,10,-20,14,-23,18,-21,18,-16,16,-13,12,-11, 7,-10, 5,-11];
+  const extended=[11,-23,15,-25,20,-23,28,-21,29,-16,26,-11,21,-10,16,-12,12,-16];
   function frontSleeve(c,q){
     const {lift,power,wristShift}=q;
+    const finish=q.mounted?extended:folded;
     const outline=lowered.map((v,i)=>{
       const shift=i===0||i===16?wristShift:i===2||i===14?wristShift*.65:0;
-      return v+(raised[i]-v)*lift+(folded[i]-v)*power+shift;
+      return v+(raised[i]-v)*lift+(finish[i]-v)*power+shift;
     });
     const [x0,y0,x1,y1,x2,y2,x3,y3,x4,y4,x5,y5,x6,y6,x7,y7]=outline;
     c.save();c.lineJoin="round";
