@@ -81,7 +81,7 @@ var StaffArt = (function(){
     return {side,row,angle,hx,hy,reach,power,lift,wristShift,t,
       x:hx+Math.sin(angle)*reach,y:hy-Math.cos(angle)*reach};
   }
-  function swingTrail(c,a,q){
+  function swingTrail(c,a,q,ornaments,mount){
     const fade=smooth(q.t/.18)*(1-smooth((q.t-.27)/.23));
     if(!fade)return;
     // Sample the same moving hand and finial as the sprite, including sliding grip.
@@ -100,6 +100,7 @@ var StaffArt = (function(){
       }
       path(c,line,color);
     }
+    if(ornaments&&mount)ornaments(c,points,mount.id);
     c.restore();
   }
   function weapon(c,sheet,q,heavy){
@@ -197,10 +198,10 @@ var StaffArt = (function(){
   function grip(c,sheet,q){
     c.drawImage(sheet,218,475,30,30,q.hx-4,q.hy-4,8,8);
   }
-  function cast(c,sheet,a,age,p,frame){
+  function cast(c,sheet,a,age,p,frame,ornaments,mount){
     const q=swingPose(a,age);
     c.save();c.scale(q.side,1);
-    swingTrail(c,a,q);
+    swingTrail(c,a,q,ornaments,mount);
     // Facing left, the right arm swings beyond the chest. Draw the
     // whole assembly first so the necklace and robe occlude it.
     const farArm=q.row===1 && q.side<0;
@@ -236,10 +237,10 @@ var StaffArt = (function(){
     return true;
   }
   // Keep the rider seated. Only the torso and staff turn to aim at enemies.
-  function rider(s,c,sheet,facing,quiet){
+  function rider(s,c,sheet,facing,quiet,ornaments){
     const p=s.player,attack=p.windup||p.strike;
     if(!quiet&&!s.dash&&attack&&s.time-attack.time<attack.duration){
-      cast(c,sheet,attack,s.time-attack.time,p,null);
+      cast(c,sheet,attack,s.time-attack.time,p,null,ornaments,s.mount);
     }else{
       cast(c,sheet,{angle:[Math.PI/2,0,-Math.PI/2,Math.PI][facing],duration:1},1,p,null);
     }
