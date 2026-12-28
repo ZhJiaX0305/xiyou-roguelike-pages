@@ -88,9 +88,11 @@ var DragonHorse = (function(){
   // blanket, flowing tail and head stay separate from the articulated legs.
   const atlas=new Image();
   atlas.src="./assets/pixel/runtime/steeds.webp";
-  const cache=new Map(),bounce=[0,-1,-2,-1,0,-1,-2,-1];
+  const cache=new Map(),bounce=[0,0,-1,-2,-2,-1,0,0,-1,-2,-2,-1];
   // Fore/aft reach and toe lift for a diagonal trot.
-  const stride=[[-7,0],[-10,2],[-6,6],[2,8],[10,4],[9,0],[4,0],[-2,0]];
+  const stride=[[-10,0],[-11,3],[-8,5],[-3,7],[4,6],[9,4],
+                [11,2],[12,1],[11,0],[6,0],[0,0],[-5,0]];
+  const half=stride.length/2;
   function layer(s,view,phase,running,front){
     const key=[s.id,view,phase,+running,+front].join("/");
     if(cache.has(key))return cache.get(key);
@@ -100,15 +102,15 @@ var DragonHorse = (function(){
     const {dot,line,fill,shape}=brush(c);
     const id=s.id,side=view===1,back=view===2;
     const bob=running?bounce[phase]:+(phase===1);
-    const swing=Math.sin(phase*Math.PI/(running?4:2));
+    const swing=Math.sin(phase*Math.PI/(running?half:2));
     const [shade,coat,lit]=[
-      ["#887787","#d4c5be","#fff8eb"],["#498b87","#ade3ce","#fffde5"],
-      ["#331728","#502933","#965241"],["#221532","#453055","#745476"],
-      ["#b07851","#fbdba4","#fffbe5"],["#337691","#7ec7c8","#fffbe5"],
-      ["#201539","#362254","#6d4592"]
+      ["#827896","#e5dfe5","#f9f9f9"],["#578d6f","#bcdecb","#f3fbf2"],
+      ["#2a0d15","#502832","#965241"],["#281240","#47304e","#714f65"],
+      ["#927252","#f5e6cb","#fdfbf0"],["#277a82","#79c9bf","#dbf8ec"],
+      ["#24143a","#482962","#7960a5"]
     ][id];
     function leg(x,fore,far,offset){
-      const [reach,lift]=running?stride[(phase+offset)%8]:[far?(fore?-8:8):0,0];
+      const [reach,lift]=running?stride[(phase+offset)%stride.length]:[far?(fore?-8:8):0,0];
       const toe=side?reach:Math.round(reach*.12),foot=-lift-bob-(far?3:0);
       const knee=side?Math.round(toe*.54+(fore?1+lift*.62:-2-lift*.28)):0;
       const h=foot-9+Math.round(lift*.46);
@@ -129,13 +131,28 @@ var DragonHorse = (function(){
       if(!far)dot("#937474",1,-2,2);
       c.restore();
     }
+    // Carry the coat over the atlas edge with a rounded thigh and shoulder.
+    function join(x,fore){
+      const armored=id===2||id===3||id===6;
+      const top=side?(armored?-16:-18):back?-15:-14;
+      const bend=side&&running?Math.round(stride[(phase+(fore?0:half))%stride.length][0]*.12):0;
+      c.save();c.translate(x,0);
+      fill(coat,-4,top+1,-1,top+2,3,top,4,top+2,3+bend,-13,bend,-11,-3+bend,-13);
+      fill(lit,-2,top+2,2,top,3,top+2,2+bend,-13,bend,-12,-1,top+4);
+      line(shade,-4,top+2,-3+bend,-13,-2+bend,-12);
+      if(armored||id===5){
+        line(shade,-4,top,-1,top+2,4,top-1);
+        line(id===2?"#ff9435":id===3?"#c497ed":id===5?"#a3fff3":"#60cdff",-3,top,-1,top+1,2,top);
+      }
+      c.restore();
+    }
     function blit(x,y,w,h,dx,dy,dw=w,dh=h){
       c.drawImage(atlas,x,66*id+y,w,h,dx,dy,dw,dh);
     }
     c.translate(0,bob);
     if(!front){
-      leg(side?-18:-6,false,true,0);leg(side?19:6,true,true,4);
-      leg(side?-18:-8,false,false,4);leg(side?19:8,true,false,0);
+      leg(side?-16:-6,false,true,0);leg(side?18:6,true,true,half);
+      leg(side?-16:-8,false,false,half);leg(side?18:8,true,false,0);
       if(side){
         // Pivot the plume from the dock. Keep the wing rooted on the saddle.
         const cut=id===4?33:40,top=id===4?34:0;
@@ -143,6 +160,7 @@ var DragonHorse = (function(){
         blit(0,top,cut+2,66-top,-cut,top-35);c.restore();
         if(top)blit(0,0,cut,top,-64,-66);
         blit(cut,0,120-cut,66,cut-64,-66);
+        join(-16,false);join(18,true);
       }else if(back){
         for(const sign of [-1,1]){
           c.save();c.scale(sign,1);blit(150,0,30,52,-30,-66);c.restore();
@@ -163,15 +181,16 @@ var DragonHorse = (function(){
           c.save();c.scale(sign,1);
           if(back){
             blit(150,34,30,18,-30,-32);
+            join(-8,false);
             c.translate(0,-16);c.rotate(sign*swing*(running ? .17:.08));
             blit(174,49,6,17,-6,-1);
           }
-          else blit(120,0,30,54,-25,-58,25,46);
+          else{blit(120,0,30,54,-25,-58,25,46);join(-8,true);}
           c.restore();
         }
       }
       if(id===5&&!back){
-        const wind=phase*Math.PI/(running?4:2);
+        const wind=phase*Math.PI/(running?half:2);
         if(side)whisker(dot,47,-32,-29,running?3:11,3,wind);
         else for(const sign of [-1,1])whisker(dot,sign*4,-25,sign*19,running?-5:2,2,wind);
       }
@@ -426,7 +445,7 @@ var DragonHorse = (function(){
   function draw(c,run,sheet,quiet){
     const p=run.player,s=run.mount,face=run.bearing,side=face%2,view=side?1:face;
     const d=run.dash,fast=d&&d.left>0,moving=p.moving||fast;
-    const phase=moving?Math.floor(p.walkDistance/6)%8:quiet?0:Math.floor(run.time*3)%4;
+    const phase=moving?Math.floor(p.walkDistance/6)%stride.length:quiet?0:Math.floor(run.time*3)%4;
     const y=moving?bounce[phase]:phase===1?1:0;
     c.save();c.imageSmoothingEnabled=false;
     c.fillStyle="#21102762";c.beginPath();c.ellipse(0,-1,side?33:21,6,0,0,Math.PI*2);c.fill();
@@ -471,7 +490,7 @@ var DragonHorse = (function(){
       c.scale(zoom,zoom);
       const angle=[Math.PI/2,0,-Math.PI/2,Math.PI][dir];
       const heading={x:Math.cos(angle),y:Math.sin(angle)};
-      const player={skills:{},moving:pose===1,walkDistance:time*100,heading};
+      const player={skills:{},moving:pose===1,walkDistance:time*118.8,heading};
       if(pose===2)player.strike={angle,time:time-time%1.2+.09,duration:.42};
       const age=quiet?.12:(time%2)/3;
       const dash=rush?{...heading,left:.2-age,guard:1-age}:null;
