@@ -69,6 +69,21 @@ var DragonHorse = (function(){
     return {dot,line,fill,shape};
   }
 
+  // Each pixel steps away from the muzzle. Only the free end follows the wind.
+  function whisker(dot,x,y,dx,drop,wave,phase){
+    const length=Math.abs(dx),dir=Math.sign(dx);
+    let previous=y;
+    for(let i=0;i<=length;i++){
+      const t=i/length;
+      const h=Math.round(y+drop*(1-(1-t)**3)+wave*t*Math.sin(phase-5*t));
+      const color=t<.32?"#edfffa":t<.78?"#83f7ec":"#4abbbf";
+      if(t<.38)dot("#127a89",x+dir*i,h+1);
+      if(Math.abs(h-previous)>1)dot(color,x+dir*i,h+Math.sign(previous-h));
+      dot(color,x+dir*i,h);
+      previous=h;
+    }
+  }
+
   const cache=new Map();
   const bounce=[0,-1,-3,-2,0,-1,-3,-2];
   // Foot positions relative to the saddle. Stance passes the ground under
@@ -290,6 +305,7 @@ var DragonHorse = (function(){
     }
     function head(){
       const crest=phase===3?1:0;
+      const wind=phase*Math.PI/(running?4:2)-2.5;
       if(side){
         shape(mid,11,-27,11,-40,21,-54,26,-59,31,-58,36,-53,37,-49,44,-42,43,-37,39,-36,31,-40,27,-41,26,-29,21,-24);
         fill(light,18,-36,23,-52,28,-57,34,-53,35,-48,42,-41,39,-39,30,-45,26,-44,23,-35);
@@ -318,9 +334,9 @@ var DragonHorse = (function(){
         if(id===5){
           shape(light,36,-46,45,-48,50,-45,50,-41,45,-40,44,-37,38,-38,37,-40);
           line(root,49,-43,44,-42,38,-41);dot(ink,46,-46,2);
-          line(metal,46,-43,54,-42,57,-35,53,-32,43,-34,39,-30+sway);
-          line(tip,41,-39,45,-32,53,-29+sway);
-          fill(mane,36,-40,42,-37,35,-28+sway,36,-34,32,-31);
+          fill(mane,36,-40,42,-37,31,-31+sway,34,-35,29,-34);
+          whisker(dot,41,-38,running?-18:-13,running?6:10,1.5,wind-.9);
+          whisker(dot,46,-41,running?-25:-19,running?5:8,2.5,wind);
         }
       }else{
         for(const sign of [-1,1]){
@@ -341,7 +357,7 @@ var DragonHorse = (function(){
             dot(ink,4,-39,3,4);dot(white,5,-39);dot(mane,4,-36,2);
             line(edge,3,-40,7,-42);
             line(metal,8,-34,14,-32,16,-41);
-            if(id===5)line(tip,5,-26,12,-24,18,-29,25,-28+sway);
+            if(id===5)whisker(dot,5,-27,19,running?-5:2,2,wind);
             c.restore();
           }
           shape(dark,-5,-30,0,-31,5,-30,5,-26,2,-24,-3,-24,-5,-26);
@@ -425,9 +441,9 @@ var DragonHorse = (function(){
     fill(dark,23,1,30,4,42,3,47,7,30,7);
     line(root,28,-7,39,-2,33,0,30,-1);
     dot(metal,33,-4,4,3);dot(ink,52,0,3,2);
-    line(metal,49,3,58,11,49,19,32,15,17,24);
-    line(tip,45,0,59,-5,52,-17,37,-20,31,-28);
     line(root,54,4,43,4,39,6,30,5);dot(white,43,5,2,3);
+    whisker(dot,49,6,-48,12,5,age*20);
+    whisker(dot,47,-1,-42,-12,4,age*20-1);
   }
   const fxColors=["#ff7094","#3ffadd","#ff5214","#9251ff","#ffbc29","#2bd9ff","#865aff"];
   const tau=Math.PI*2;
