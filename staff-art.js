@@ -72,15 +72,17 @@ var StaffArt = (function(){
     const t=age/a.duration,load=smooth((t+.25)/.25),cut=smooth(t/(downCut ? .2 : .24));
     const recover=smooth((t-.34)/.66),power=cut*(1-recover),lift=load*(1-cut);
     // Cast beside the bridle, keeping the right wrist outside the horse's ears.
-    const mounted=a.riding&&row===0;
+    const mounted=a.riding&&row===0,far=profile&&dx<0;
     const end=mounted?Math.PI-.1-aim*.4:row===0?Math.PI+.14-aim:
       row===2?Math.asin(aim)-.22:Math.PI/2+Math.asin(dy)+(downCut ? .16 : .09);
     const cock=row===2?1.18:row===0?.45:-.22;
     const angle=cock*lift+end*power;
     const wristShift=row===0&&!mounted?9*Math.max(0,aim)*power:0;
     const hx=[19,17,18][row]+[4,3,3][row]*lift+[mounted?10:-14,downCut?14:9,-1][row]*power+wristShift;
-    const hy=[-20,-22,-22][row]-[8,7,3][row]*lift+[mounted?3:6,dy*6-1,-8][row]*power;
-    const reach=34+power*(row===0?1:downCut?14:8);
+    // Clear the mane with the far wrist and slide the grip back for low cuts.
+    const rise=far?14-8*Math.max(0,dy):0;
+    const hy=[-20,-22,-22][row]-[8,7,3][row]*lift+[mounted?3:6,dy*6-1-rise,-8][row]*power;
+    const reach=34+power*(row===0?1:far?8+11*smooth(1+dy*1.5):downCut?14:8);
     return {side,row,angle,hx,hy,reach,power,lift,wristShift,t,mounted,
       x:hx+Math.sin(angle)*reach,y:hy-Math.cos(angle)*reach};
   }
@@ -110,7 +112,7 @@ var StaffArt = (function(){
     const {hx,hy,angle,reach,t}=q;
     c.save();c.translate(hx,hy);c.rotate(angle);
     // Foreshorten the butt as the staff turns down.
-    let end=65-reach-16*smooth((angle-1.85)/.85);
+    let end=65-reach-Math.min(16,64-reach)*smooth((angle-1.85)/.85);
     if(q.mounted)end=Math.min(end,Math.max(7,(hx-17)/Math.max(.01,Math.sin(angle))));
     c.drawImage(sheet,224,506,17,80,-2.15,-reach+23,4.3,end+reach-26);
     c.drawImage(sheet,222,587,21,26,-2.65,end-6,5.3,6.5);
@@ -202,19 +204,19 @@ var StaffArt = (function(){
   function grip(c,sheet,q){
     c.drawImage(sheet,218,475,30,30,q.hx-4,q.hy-4,8,8);
   }
-  function cast(c,sheet,a,age,p,frame,ornaments,mount){
+  function cast(c,sheet,a,age,p,frame,ornaments,mount,horseBase){
     const q=swingPose(a,age);
+    const farArm=q.row===1 && q.side<0;
+    if(!farArm)horseBase?.();
     c.save();c.scale(q.side,1);
     swingTrail(c,a,q,ornaments,mount);
-    // Facing left, the right arm swings beyond the chest. Draw the
-    // whole assembly first so the necklace and robe occlude it.
-    const farArm=q.row===1 && q.side<0;
     if(q.row===2 || farArm)weapon(c,sheet,q,p.skills.heavy);
     if(farArm){
       farSleeve(c,q);
       grip(c,sheet,q);
     }
     c.restore();
+    if(farArm)horseBase?.();
     if(frame)lowerBody(c,p,frame);
     c.save();c.scale(q.side,1);
     if(q.row===0)frontShoulder(c,q);
@@ -241,12 +243,12 @@ var StaffArt = (function(){
     return true;
   }
   // Keep the rider seated. Only the torso and staff turn to aim at enemies.
-  function rider(s,c,sheet,facing,quiet,ornaments){
+  function rider(s,c,sheet,facing,quiet,ornaments,horseBase){
     const p=s.player,attack=p.windup||p.strike;
     if(!quiet&&!s.dash&&attack&&s.time-attack.time<attack.duration){
-      cast(c,sheet,attack,s.time-attack.time,p,null,ornaments,s.mount);
+      cast(c,sheet,attack,s.time-attack.time,p,null,ornaments,s.mount,horseBase);
     }else{
-      cast(c,sheet,{angle:[Math.PI/2,0,-Math.PI/2,Math.PI][facing],duration:1},1,p,null);
+      cast(c,sheet,{angle:[Math.PI/2,0,-Math.PI/2,Math.PI][facing],duration:1},1,p,null,null,s.mount,horseBase);
     }
   }
   function bead(c,x,y,b,quiet,time,scale){

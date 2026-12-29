@@ -2,15 +2,14 @@
 var DragonHorse = (function(){
   "use strict";
   const skins = [
-    // coat (shadow, mid, light), mane (shadow, mid, light), saddle, trim, glint
-    ["玉龙白马","朱缨金鞍 · 步步生莲","通关鹰愁涧","8694bc ccdcf0 fffdf3 425077 84aec9 e3ffff 9f202c ffb538 fffbb4"],
-    ["青云踏雪","青玉双角 · 流云绕蹄","3000 因果金币","638db3 b3e3e0 f5fff2 145574 1daca4 83ffe1 195373 f1b544 e5fff3"],
-    ["赤焰龙驹","熔岩重甲 · 烈焰奔袭","通关五庄观","321627 752028 d43715 861032 ff5622 ffd641 411b30 ffb332 fff49c"],
-    ["幽冥夜骐","幽骨面甲 · 百鬼夜行","通关平顶山","1e183c 493761 8871a0 351976 8d4ce3 59e6ff 271242 b795ff adffff"],
-    ["金鳞天马","日轮金翼 · 飞羽流光","通关火焰山","a65728 f4b23c fff5a0 a54f27 ffd047 fffce2 a52b22 ffad27 fffff3"],
-    ["敖烈真身","碧海龙鳞 · 破浪化龙","通关困难鹰愁涧","408299 93e0dc ffffee 113e66 108b96 62ffda 135670 ffc042 fffdb1"],
-    ["九霄雷龙","七星雷鼓 · 紫电破空","十八关五重天劫全通","28245c 504baa 9694f2 27134c 8653ff 8ffeff 32235c ffcd55 feffff"]
-  ].map(([name,note,goal,colors],id)=>({id,name,note,goal,colors:colors.split(" ").map(x=>"#"+x)}));
+    ["玉龙白马","朱缨金鞍 · 步步生莲","通关鹰愁涧","#84aec9"],
+    ["青云踏雪","青玉双角 · 流云绕蹄","3000 因果金币","#1daca4"],
+    ["赤焰龙驹","熔岩重甲 · 烈焰奔袭","通关五庄观","#ff5622"],
+    ["幽冥夜骐","幽骨面甲 · 百鬼夜行","通关平顶山","#8d4ce3"],
+    ["金鳞天马","日轮金翼 · 飞羽流光","通关火焰山","#ffd047"],
+    ["敖烈真身","碧海龙鳞 · 破浪化龙","通关困难鹰愁涧","#108b96"],
+    ["九霄雷龙","七星雷鼓 · 紫电破空","十八关五重天劫全通","#8653ff"]
+  ].map(([name,note,goal,tint],id)=>({id,name,note,goal,tint}));
   const cost=3000;
   function owns(m,id){
     return !!(m.whiteDragon && [true,m.cloudHorse,m.templeCleared,m.lotusCleared,m.emberCleared,
@@ -199,7 +198,7 @@ var DragonHorse = (function(){
   }
 
   function dragon(c,s,age){
-    const [dark,mid,light,root,mane,tip,,metal]=s.colors;
+    const dark="#408299",mid="#93e0dc",light="#ffffee",root="#113e66",mane=s.tint,tip="#62ffda",metal="#ffc042";
     const {dot,shape,line,fill}=brush(c);
     const tailY=Math.round(Math.sin(162*.056+age*20)*21);
     fill(mane,-129,tailY,-148,tailY-12,-145,tailY-3,-158,tailY-7,-151,tailY+3,-155,tailY+11);
@@ -466,10 +465,15 @@ var DragonHorse = (function(){
       c.save();if(face===3)c.scale(-1,1);
       c.drawImage(layer(s,view,phase,moving,front),-68,-88);c.restore();
     }
-    part(false);
-    if(sheet.complete&&sheet.naturalWidth){
-      c.save();c.translate(0,y-29);c.scale(.84,.84);
-      StaffArt.rider(run,c,sheet,face,quiet,ornaments);c.restore();
+    const ready=sheet.complete&&sheet.naturalWidth;
+    if(!ready||face!==3)part(false);
+    if(ready){
+      const seat=()=>{c.save();c.translate(0,y-29);c.scale(.84,.84);};
+      // Facing left, the neck separates the far arm from the rider.
+      const horseBase=face===3?()=>{c.restore();part(false);seat();}:null;
+      seat();
+      StaffArt.rider(run,c,sheet,face,quiet,ornaments,horseBase);
+      c.restore();
     }
     part(true);
     c.restore();
@@ -551,7 +555,7 @@ var DragonHorse = (function(){
       const el=document.createElement("button"),canvas=document.createElement("canvas");
       canvas.width=canvas.height=40;
       icon(canvas,s);el.appendChild(canvas);el.title=s.name;
-      el.style.setProperty("--tint",s.colors[4]);
+      el.style.setProperty("--tint",s.tint);
       el.addEventListener("click",()=>{chosen=s.id;confirm=false;render();});
       list.appendChild(el);
     }
