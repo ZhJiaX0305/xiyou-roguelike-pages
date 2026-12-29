@@ -27,11 +27,13 @@ var MountainArt = (function(){
       c.save();c.translate(0,-32);ring(c,42,"#ffdc8f",2);ring(c,47,"#fff3aa88");c.restore();
       c.translate(0,quiet?0:4*Math.sin(progress*Math.PI));
     }else if(s.dash&&!quiet){
-      c.translate(0,4);c.rotate(s.dash.x*.20);
+      // Only the cloud trail leans into the dash, never the monk.
+      c.save();c.translate(0,4);c.rotate(s.dash.x*.20);
       for(let i=0;i<3;i++){
         c.save();c.translate(-s.dash.x*(15+i*12),-s.dash.y*18+6-i*3);
         c.scale(1,.38);ring(c,18-i*3,"#9ff9de",4,1,5);c.restore();
       }
+      c.restore();
     }
     if(!StaffArt.draw(s,c,sheet,quiet,frame)){
       if(!death&&!s.dash&&s.hurtTimer>.29&&!quiet)c.rotate(-.13);
