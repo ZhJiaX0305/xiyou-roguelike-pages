@@ -2844,7 +2844,7 @@
     areaStrikeAt(ally.x,ally.y,move.radius,move.base+p.damage*move.ratio,ally.companion,hits);
     if (hits.length) globalThis.TangAudio?.play(ally.companion === "wukong" ? "staff" : "hit");
     state.staffSwipes=state.staffSwipes||[];
-    state.staffSwipes.push({x:ally.x,y:ally.y,radius:move.radius,age:0,duration:.36,
+    state.staffSwipes.push({x:ally.x,y:ally.y,radius:move.radius,age:0,duration:move.weapon==="gold" ? .46 : .36,
       hits:hits,weapon:move.weapon,angle:ally.strikeAngle,facing:ally.strikeFacing,owner:ally});
   }
 
@@ -3206,59 +3206,103 @@
       ctx.restore();
     });
   }
-  // All targets are struck at once. The golden wake sweeps along the
-  // perimeter of the original hit disc, even when Wukong runs on.
+  // Each end of the enlarged staff sweeps half a turn. Keep the wake under
+  // the actors and the hit flash above them, at the original contact points.
   function goldSweep(fx,ground,t) {
-    const fade=1-t*t,turn=1-(1-t)**3,r=fx.radius;
+    const r=fx.radius,fade=1-t*t,turn=1-(1-t)**4;
     ctx.save();
     if(ground){
       ctx.translate(Math.round(screenX(fx.x)),Math.round(screenY(fx.y)));
-      ctx.rotate(fx.angle);
-      if(fx.facing===3)ctx.scale(1,-1);
-      ctx.globalAlpha=fade*(quietMotion ? .48 : .78);
-      rakeArc(r-2,0,Math.PI*2,"#ffdb68",4);
+      ctx.globalAlpha=fade*(quietMotion ? .53:.76);
+      rakeArc(r-3,0,Math.PI*2,"#ffdd74",5);
       if(!quietMotion){
-        // Two opposed ends of the staff leave tapered vermilion and gold ribbons.
-        ctx.rotate(-.7+turn*3.4);
-        for(let side=0;side<2;side++){
-          ctx.rotate(Math.PI);
-          for(let i=0;i<20;i++){
-            const a=-i*.15,k=(1-i/20)*fade;
-            ctx.globalAlpha=k*.72;
-            rakeArc(r-17*k,a-.16,a+.01,"#f36a20",32*k);
-            ctx.globalAlpha=k;
-            rakeArc(r-10*k,a-.16,a+.01,"#ffbf32",18*k);
-            rakeArc(r-5*k,a-.16,a+.01,"#fffaba",7*k);
-            if(i%3===0){
-              const d=r-22-16*Math.sin(i*3)*k;
-              rakeArc(d,a-.25,a,"#ffe172",4*k);
-            }
+        const sign=fx.facing===3?-1:1,angle=fx.angle+sign*(-.27+turn*3.5);
+        // Pivot at the grip. Both tips stop on the ground disc, so the
+        // upper and lower ends need different lengths at an incline.
+        const grip=23,offset=grip*Math.cos(angle),half=Math.sqrt(r*r-offset*offset);
+        // Taper both the width and the length of the two flame tails.
+        const tail=(start,span,outer,width,color,alpha)=>{
+          ctx.globalAlpha=alpha*fade;
+          ctx.fillStyle=color;
+          ctx.beginPath();
+          ctx.arc(0,0,outer,-start,-start-span,true);
+          for(let i=15;i>=0;i--){
+            const u=i/16,a=-start-span*u,d=outer-width*(1-u)*(1-u);
+            ctx.lineTo(d*Math.cos(a),d*Math.sin(a));
           }
-          sparkle(r-7,0,15*fade,"#fffde2");
+          ctx.fill();
+        };
+        const span=(2.55+.58*turn)*(1-.38*t*t),power=1-t**3;
+        for(const side of [1,-1]){
+          const facing=angle+(side<0?Math.PI:0);
+          ctx.save();
+          ctx.rotate(facing-Math.asin(side*offset/r));
+          ctx.scale(1,sign);
+          tail(0,span,r,136*power,"#f84209",.46);
+          tail(0,span,r-3,94*power,"#ff7416",.92);
+          tail(0,span*.96,r-4,63*power,"#ffce31",1);
+          tail(0,span*.86,r-10,35*power,"#fffed1",1);
+          tail(.13,span*.8,r-63,49*power,"#ffa627",.8);
+          tail(.19,span*.65,r-69,22*power,"#fff587",.94);
+          tail(.48,span*.74,r-29,8*power,"#fffbd5",.85);
+          for(let i=0;i<16;i++){
+            const a=-i*.19,d=r-11-(i*37%92)*(1-turn*.6);
+            ctx.globalAlpha=fade*(i%3 ? .85:.55);
+            rakeArc(d,a-.05-(i%4)*.04,a,i%3?"#fff695":"#ff9b14",2+i%4);
+          }
+          ctx.restore();
+          if(t>=.55)continue;
+          ctx.save();
+          ctx.translate(0,-grip);
+          ctx.rotate(facing);
+          ctx.scale((half+side*grip*Math.sin(angle))/r,1);
+          ctx.globalAlpha=.94*(1-(t/.55)**3);
+          // The spectral shaft dissolves near the sprite's own short staff.
+          const band=(color,y,h)=>{
+            const light=ctx.createLinearGradient(0,0,r,0);
+            light.addColorStop(.07,color+"00");light.addColorStop(.55,color);
+            ctx.fillStyle=light;ctx.fillRect(0,y,r-5,h);
+          };
+          band("#ffbe27",-10,20);band("#ae3013",-7,14);
+          band("#ff5911",-6,8);band("#ffef96",-5,3);
+          for(const x of [r-61,r-49,r-35,r-13]){
+            const w=x===r-35?21:7;
+            ctx.fillStyle="#ffcd39";ctx.fillRect(x,-9,w,18);
+            ctx.fillStyle="#fffad2";ctx.fillRect(x,-8,w,9);
+          }
+          sparkle(r-10,0,27*fade,"#ffffd2");
+          ctx.restore();
         }
-        ctx.globalAlpha=fade*.52;
-        rakeArc(r*.61,-2.3,.25,"#ffcb46",9*fade);
-        rakeArc(r*.54,-1.7,.12,"#fff8bc",4*fade);
       }
     }else{
-      // Draw on the actual contacts, with a bigger spark for the triple boss hit.
+      const crowd=Math.max(.48,1/Math.sqrt(1+fx.hits.length*.12));
       for(const h of fx.hits){
         ctx.save();
-        ctx.translate(Math.round(screenX(h.x)),Math.round(screenY(h.y))-(h.boss?48:21));
-        const size=h.boss?1.6:1;
+        ctx.translate(Math.round(screenX(h.x)),Math.round(screenY(h.y))-(h.boss?56:21));
+        const size=h.boss?1.65:crowd;
         ctx.scale(size,size);
-        ctx.globalAlpha=fade;
         if(!quietMotion){
           ctx.rotate(Math.atan2(h.y-fx.y,h.x-fx.x));
-          for(let i=0;i<7;i++){
-            const x=5+turn*(i%2?22:35);
-            ctx.rotate(Math.PI*2/7);
-            ctx.fillStyle=i%2?"#ff982c":"#ffe970";
-            ctx.fillRect(x,-2,(i%2?9:16)*fade,4);
+          const flash=Math.max(0,1-(t/.62)**2);
+          ctx.globalAlpha=flash;
+          for(let i=0;flash>0 && i<4;i++){
+            ctx.rotate(Math.PI/4);
+            const w=(i%2?39:26)*flash;
+            shard(ctx,0,0,w,9*flash,"#ff7619");
+            shard(ctx,0,0,w*.89,5*flash,"#fff59c");
           }
-          sparkle(0,0,29*(1-turn),"#ff9b19");
+          const rays=h.boss?9:fx.hits.length>10?4:7;
+          for(let i=0;i<rays;i++){
+            ctx.rotate(Math.PI*2/rays);
+            const x=8+turn*(i%2?29:48);
+            ctx.globalAlpha=fade;
+            shard(ctx,x,0,17*fade,4*fade,"#ffaf19");
+            shard(ctx,x-3,0,12*fade,2*fade,"#fffbbb");
+            ctx.fillStyle="#ffdc45";ctx.fillRect(x*.7,6,4*fade,4*fade);
+          }
         }
-        sparkle(0,0,(quietMotion?8:19)*fade,"#fffbd0");
+        ctx.globalAlpha=fade;
+        sparkle(0,0,(quietMotion?10:23)*(1-t),"#ffffed");
         ctx.restore();
       }
     }
