@@ -489,7 +489,8 @@ var DragonHorse = (function(){
       const c=canvas.getContext("2d");
       c.clearRect(0,0,canvas.width,canvas.height);
       c.save();
-      const rush=pose===3,zoom=rush?(dir%2?1.34:.86):pose===2?1.68:pose===1?1.84:2;
+      const rush=pose===3,zoom=rush?(dir%2?1.34:.86)*(s.id===6 ? .85 : 1):pose===2?1.68:pose===1?1.84:2;
+      if(rush)c.lineJoin="round";
       c.translate(canvas.width/2+(rush&&dir%2?(dir===1?51:-51):0),rush?(dir%2?145:dir===0?169:89):canvas.height-16);
       c.scale(zoom,zoom);
       const angle=[Math.PI/2,0,-Math.PI/2,Math.PI][dir];
@@ -498,7 +499,6 @@ var DragonHorse = (function(){
       if(pose===2)player.strike={angle,riding:true,time:time-time%1.2+.09,duration:.42};
       const age=quiet?.12:(time%2)/3;
       const dash=rush?{...heading,left:.2-age,guard:1-age}:null;
-      // A user-selected pose can show a still attack or dragon even with motion off.
       draw(c,{player,mount:s,bearing:dir,dash,time},sheet,quiet&&pose===0);
       c.restore();
     }
@@ -519,7 +519,8 @@ var DragonHorse = (function(){
     }
     function tick(now){
       if($("camp").classList.contains("hidden")||panel.classList.contains("hidden"))return;
-      const t=quiet?[0,.19,.21,.1][mode]:(now-epoch)/1000;
+      // The first frame timestamp can predate the click.
+      const t=quiet?[0,.19,.21,.1][mode]:Math.max(0,now-epoch)/1000;
       portrait(stage,skins[chosen],mode,face,t);
       if(!quiet)frame=requestAnimationFrame(tick);
     }
