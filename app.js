@@ -193,7 +193,7 @@
       node.style.top = "calc(" + (lastChapter - id) + " * var(--journey-step))"; node.style.bottom = "auto";
       node.style.left = id % 2 === 0 ? "3%" : "auto"; node.style.right = id % 2 === 0 ? "auto" : "3%";
     }
-    $("heroTag").textContent=skyComplete()?"旃檀功德佛 · 十八关五重圆满":"除了佛法，贫僧还略懂一些拳脚";
+    $("heroTag").textContent=skyComplete()?"旃檀功德佛 · 渡劫成圣":"除了佛法，贫僧还略懂一些拳脚";
     trailMap(current);
     if (!window.routeBoot) prepareScene(current);
     var scroll = $("journeyScroll");
@@ -593,7 +593,7 @@
       '<article><b>远程妖怪与精英</b><p>普通和困难模式从第四关起，近战和远程小怪逐关增强，首领登场前也会刷得更快。天劫沿用各重难度的独立加成。</p><p>开局前 10 秒和前 6 只常规小怪只刷近战。此后远程小怪占比为 30%，到 1 分 40 秒升至 35%，3 分 20 秒起为 40%。场上远程小怪达到上限后改刷近战。</p><p>蓝色血条的妖怪会停下瞄准。金色进度沿红线推进，走满就发射。看到红线后横移，飞弹不会追踪。连续发射两次后，它会靠近唐僧。首领登场后，普通小怪每秒刷新一只。普通模式下，第 2 分钟和第 4 分钟各出现一只精英。首领战满 20 秒后，若场上没有精英，首领可从金色法阵召唤一只，冷却 45 秒。</p><p>金色血条标记精英，每关的精英都有独特外形和招式。看到招式名后，让唐僧的双脚离开红色区域。踏云步能躲避，八戒的击退能打断施法。每招最多命中一次，击败精英可得 10～15 金币。习得点石成金后，有 20% 的概率翻倍。</p></article>' +
       '<article><b>首领狂暴</b><p>普通模式下首领气血降至一半时解锁专属招式。虎力大仙和铁扇公主会提前交棒，各自在本阶段过半时解锁。困难模式在气血降至 70% 时解锁，天劫从登场起解锁。狂暴后，常规招式的冷却时间在普通模式缩短 50%，困难模式缩短 70%，一至五重天劫缩短 85%。蓄力和预警时长不变。</p><p>头顶带「狂」的招式会提前标出危险区域。读条结束时第一击落下，后续各处依次结算，每次施法最多命中一次。踩准时机使用踏云步可以反击。</p></article>' +
       '<article><b>困难模式</b><p>普通通关后在地图挑战困难。每局抽取两项劫难，暂停可查看，重试保留本局词条。第 1 分钟精英登场，第 2 分钟远程增援，第 3 分钟双精英，第 4 分钟出现 20 秒妖潮，最后 30 秒精英统领登场。</p><p>小怪气血提高 20%，精英提高 30%。统领的金币掉落翻倍。首领有 10 万气血，技能范围更大，伤害提高 20%，连招后落下劫印。精英首次召唤等待 12 秒，冷却 28 秒。首领气血降至 70% 时追击加速 15%，降至 35% 时进入绝境并解锁绝技。绝境沿用狂暴的冷却时间。每次转阶段短暂免伤。</p><p>劫印和绝技命中会造成劫伤。前五章的常规招式仅在绝境时附带劫伤，从五庄观起全程附带。受劫伤后 4 秒内无法回血，再受劫伤会额外增加气血上限 10% 的基础伤害，并刷新持续时间。踏云步反击可立即解除。复活不受影响。从白骨岭起，狂暴后首领还会施展双重劫印。先离开内圈，待内圈变青后折返，或直接冲出外圈。困难胜利时，本局总金币额外增加 80%，含章节加成。</p></article>' +
-      '<article><b>五重天劫</b><p>困难通关后，点击地图上的「天劫」逐重挑战。每章单独记录最高重数，可随时重玩困难或已通关的重数。每重继承之前的机制。一至五重的首领技能范围均比基础值扩大 '+SKY_BOSS_RANGE_BONUS+'%，全屏招式的安全区相应缩小。天劫额外金币按本重奖励计算，与困难加成不叠加。疾行精英移速提高 30%，雷鸣精英召雷，铁甲精英减伤 30%。劫伤期间也无法通过升级回血。</p><p>一、二重为本章关卡图标添加铜饰、银饰。任意关通过三、四重，永久解锁金莲佛光、流光佛珠。五重通关获得本章降妖称号。十八关全部五重通关后，解锁「旃檀功德佛」称号与法相。外观自动生效，不改变属性。</p></article>' +
+      '<article><b>五重天劫</b><p>困难通关后，点击地图上的「天劫」逐重挑战。每章单独记录最高重数，可随时重玩困难或已通关的重数。每重继承之前的机制。一至五重的首领技能范围均比基础值扩大 '+SKY_BOSS_RANGE_BONUS+'%，全屏招式的安全区相应缩小。天劫额外金币按本重奖励计算，与困难加成不叠加。疾行精英移速提高 30%，雷鸣精英召雷，铁甲精英减伤 30%。劫伤期间也无法通过升级回血。</p><p>一、二重为本章关卡图标添加铜饰、银饰。任意关通过三、四重，永久解锁金莲佛光、流光佛珠。五重通关获得本章降妖称号。十八关全部五重通关后，解锁「旃檀功德佛」称号与法相，另获「渡劫成圣」专属称号。外观自动生效，不改变属性。</p></article>' +
       '<article><b>自动选敌</b><p>首领战中，普攻、追魂、弹射和落印会先打能近身攻击唐僧的小怪。多只贴身时，先打气血最低的。解围后优先锁定射程内的首领，双王同时在射程内时先打较近的一位。首领离开普攻范围后，普攻会优先清理残血小怪。</p></article>' +
       '<article><b>降妖破阵</b><p>首领战满 2 分钟后开始计数。每击杀 20 只小怪，扣除首领最大气血的 1%。护法和连锁爆炸的击杀也计入，双王共用一条血量，只扣一次。</p></article>';
   }
@@ -1383,7 +1383,10 @@
       $("pauseTraits").innerHTML=detail+traitList(state.challenge.keys);
     }
     if (!practice) applyTraining(state);
-    if (!practice && window.DragonHorse) DragonHorse.saddle(state,meta);
+    if (!practice && window.DragonHorse) {
+      DragonHorse.saddle(state,meta);
+      if(state.tryRide)saveMeta();
+    }
     if(rank){
       if(state.challenge.has("exile"))state.summonDuration*=.7;
       if(state.challenge.has("mortal"))state.reviveReady=false;
@@ -1407,6 +1410,7 @@
     updateStage(); updateHUD();
     lastTime = performance.now(); cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
     state.introduction = chapter >= 4 ? extraChapters[chapter].opening : chapter === 3 ? "高老庄妖风四起，先守住庄院，再会一会猪刚鬣。" : chapter === 2 ? "鹰愁涧水急，沿石道绕过深潭，寻找白龙的踪迹。" : (meta.wukong ? "悟空已归队，别让他等太久。" : "首次降妖即可顿悟，踏云步能闪避攻击。");
+    if(state.tryRide)state.introduction="本局试骑 · "+state.mount.name+"　"+state.introduction;
     if (state.training && state.training.opening) {
       state.leveling = true; clearMotion(); $("toast").classList.remove("show");
       if (canvas.clientWidth) draw();
@@ -1420,7 +1424,7 @@
     clearMotion(); state.paused = !state.paused;
     globalThis.TangAudio?.play("tap");
     $("pauseStats").textContent = formatTime(state.time) + " · 降妖 " + state.kills + " · 金莲 " + state.flowers + " · 闪避反击 " + state.counters;
-    if (state.mount) $("pauseStats").textContent += " · "+state.mount.name+"（移速 +10%）";
+    if (state.mount) $("pauseStats").textContent += " · "+state.mount.name+(state.tryRide?"（本局试骑 · 移速 +10%）":"（移速 +10%）");
     $("pauseOverlay").classList.toggle("hidden",!state.paused);
     lastTime = performance.now(); updateHUD();
   }
@@ -4471,10 +4475,11 @@
         $("resultTitle").textContent=chapterName(state.chapter)+" · "+mode.name;
         $("resultStamp").textContent=win?"渡劫成功":"渡劫未成";
         $("resultCopy").textContent=win?"天劫奖励 +"+state.coins.hard+" 金币。":"本局金币已保留，重试保留劫难。";
-        if(firstSky)$("resultCopy").textContent+=" 获得"+skyReward(state.chapter,state.rank)+"。"+(skyComplete()?"十八关圆满，解锁旃檀功德佛！":"");
+        if(firstSky)$("resultCopy").textContent+=" 获得"+skyReward(state.chapter,state.rank)+"。"+(skyComplete()?"十八关圆满，解锁旃檀功德佛，获得专属称号「渡劫成圣」！":"");
       }
       $("resultCopy").textContent += "　本局劫难 · "+state.challenge.names;
     } else if (win) $("resultCopy").textContent += "　本章困难模式已开放。";
+    if(state.tryRide)$("resultCopy").textContent+="　"+state.mount.name+"试骑结束，已恢复原出战设置。";
     if(ownedBefore) for(const s of DragonHorse.skins){
       if(!ownedBefore[s.id] && DragonHorse.owns(meta,s.id))
         $("resultCopy").textContent+="　解锁坐骑 · "+s.name+(s.id===0?"，第三关起骑乘，移速 +10%。":"，可在首页「坐骑」中装备。");

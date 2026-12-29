@@ -11,6 +11,16 @@ var DragonHorse = (function(){
     ["九霄雷龙","七星雷鼓 · 紫电破空","十八关五重天劫全通","#8653ff"]
   ].map(([name,note,goal,tint],id)=>({id,name,note,goal,tint}));
   const cost=3000;
+  const grades=["普通","精良","稀有","稀有","史诗","传说","神话"];
+  const rims=["#e1d9cc","#77e5a6","#75baff","#75baff","#daa1ff","#ffae54","#ff7079"];
+  // A try-on is a reservation. Only entering a rideable stage spends it.
+  function today(){return Math.floor((Date.now()+28800000)/86400000);}
+  function available(m,id){
+    return m.whiteDragon && id>0 && !!skins[id] && !owns(m,id) && !(m.rideDays?.[id]>=today());
+  }
+  function pending(m){
+    return m.tryDay===today() && available(m,m.tryRide) ? m.tryRide : 0;
+  }
   function owns(m,id){
     return !!(m.whiteDragon && [true,m.cloudHorse,m.templeCleared,m.lotusCleared,m.emberCleared,
       m.hardClears & 2,m.sky.length===18 && m.sky.every(n=>n===5)][id]);
@@ -19,6 +29,9 @@ var DragonHorse = (function(){
     m.cloudHorse=data.cloudHorse===true;
     m.ride=data.ride!==false;
     m.steed=Number.isInteger(data.steed)&&owns(m,data.steed)?data.steed:0;
+    m.rideDays=skins.map(s=>Number.isSafeInteger(data.rideDays?.[s.id])?data.rideDays[s.id]:0);
+    m.tryDay=data.tryDay;
+    m.tryRide=Number.isInteger(data.tryRide)&&available(m,data.tryRide)?data.tryRide:0;
   }
   function equip(m,id,buy){
     if(!m.whiteDragon || !skins[id])return false;
@@ -27,12 +40,19 @@ var DragonHorse = (function(){
       m.coins-=cost;
       m.cloudHorse=true;
     }
-    m.steed=id;m.ride=true;
+    m.steed=id;m.ride=true;m.tryRide=0;
     return true;
   }
   function saddle(run,m){
-    if(!run.mount && run.chapter>=3 && m.ride && owns(m,m.steed)){
-      run.mount=skins[m.steed];
+    if(run.mount || run.chapter<3)return;
+    const id=pending(m);
+    if(id || (m.ride && owns(m,m.steed))){
+      run.mount=skins[id||m.steed];
+      if(id){
+        m.rideDays[id]=today();
+        m.tryRide=0;
+        run.tryRide=true;
+      }
       run.player.speed*=1.1;
       run.bearing=0;
     }
@@ -290,13 +310,79 @@ var DragonHorse = (function(){
     const {dot}=brush(c);
     dot(color,x-r,y,2*r+1);dot(color,x,y-r,1,2*r+1);dot(white,x-1,y-1,3,3);
   }
+  // Branches share a travelling pulse. No frame-by-frame random jitter.
+  function lightning(c,points,power=1){
+    stroke(c,"#5422d980",7*power,points);
+    stroke(c,"#996cff",3.5*power,points);
+    stroke(c,"#b7ffff",1.6*power,points);
+    if(power>=1)stroke(c,white,.85,points);
+  }
+  function stormWake(c,p,t){
+    const d=p.heading;
+    if(!d)return;
+    c.save();c.rotate(Math.atan2(d.y,d.x));c.lineJoin="round";
+    for(const sign of [-1,1]){
+      const step=(t*2+(sign+1)/4)%1,x=-17-step*52;
+      c.save();c.scale(1,sign);c.globalAlpha*=1-step;
+      glow(c,x,10,15,"#8e4aff",.85);
+      lightning(c,[x+12,6,x,10,x-6,7,x-3,13,x-17,16],.74);
+      spark(c,x,10,3,"#90eaff");c.restore();
+    }
+    c.restore();
+  }
+  // A horned thunder spirit breaks out ahead of the rider, then sheds its crest.
+  function thunderRush(c,u,age){
+    const {fill,line}=brush(c);
+    const head=64+17*u,beat=age*18;
+    c.lineJoin="round";
+    for(const sign of [-1,1]){
+      c.save();c.scale(1,sign);
+      const band=23+9*u;
+      glow(c,-46,band,37,"#703dff",.55);
+      for(let i=0;i<3;i++){
+        const y=band+12*i+Math.sin(beat+i+sign)*4,x=-65-21*i-u*25;
+        fill("#7134df83",head-12,1,12,y,x+22,y-7,x,y+5,x+53,y-2,10,y+7);
+        lightning(c,[head-6,3,12,y-3,-29,y+5,x+33,y-4,x+38,y+2,x,y],1-i*.2);
+        if(i===1)lightning(c,[x+32,y-3,x+12,y+13,x+18,y+13,x-6,y+21],.6);
+        spark(c,x,y,4-i,"#b6a4ff");
+      }
+      c.restore();
+    }
+    c.save();c.translate(head,-2);
+    glow(c,0,0,40,"#48bbff",.85);
+    // Swept antler, stepped brow, open jaw and luminous fangs.
+    fill("#693bee",-8,-12,-40,-47,-22,-40,-26,-54,-1,-27,4,-11);
+    lightning(c,[-30,-41,-13,-30,-20,-45,2,-17]);
+    fill("#331d7f",-28,-4,-51,-27,-25,-20,-33,-34,3,-21,12,-5,28,-5,23,6,0,6,19,16,5,20,-25,11,-42,19);
+    fill("#578dff",-32,-19,-13,-13,-18,-25,2,-16,10,-2,26,-3,23,2,-3,3,-17,-2);
+    fill("#c4ffff",-18,-18,1,-13,13,0,26,-3,24,2,10,3);
+    line(white,-24,-26,3,-18,12,-5,27,-5,23,5,1,5);
+    fill(white,15,4,20,4,16,11);
+    fill("#9bdeff",-9,5,2,14,19,15,6,19,-17,11);
+    fill("#261352",-24,-13,4,-6,2,0,-10,-2);
+    line("#ffac32",-15,-9,-4,-4,0,-5);
+    spark(c,-6,-6,4,"#ffe979");
+    lightning(c,[21,0,10,-9,-19,-12,-29,-22,-63,-26],.7);
+    lightning(c,[18,16,0,23,-17,21,-40,31],.8);
+    c.restore();
+  }
   function aura(c,id,side,t){
     const color=fxColors[id],w=side?32:23;
     c.save();
     if(id===4||id===6){
       // Solar aureole and the ring of storm drums sit behind the rider.
-      const sun=id===4,r=sun?30:35;
+      const sun=id===4,r=sun?30:42;
       c.translate(0,-45);
+      if(!sun){
+        c.lineJoin="round";
+        for(const sign of [-1,1]){
+          c.save();c.scale(sign,1);
+          const tip=58+Math.sin(t*3)*3;
+          glow(c,38,-9,27,color,.48);
+          lightning(c,[26,-30,44,-35,40,-27,tip,-33,47,-16,54,-17,40,0],.85);
+          spark(c,tip,-33,3,"#9ceeff");c.restore();
+        }
+      }
       c.globalAlpha*=.72;glow(c,0,0,49,color,.44);
       for(const radius of [r-3,r]){
         c.strokeStyle=sun?"#ffe895ba":"#9b83ffbb";c.lineWidth=1;
@@ -307,13 +393,15 @@ var DragonHorse = (function(){
         if(sun){
           c.save();c.rotate(a);stroke(c,i%3?color:white,1,[r,0,r+(i%3?4:10),0]);c.restore();
         }else{
-          for(const [radius,fill] of [[5,ink],[4,"#ffc35e"],[3,"#393078"]]){
+          const pulse=(1+Math.cos(i*tau/7-t*3))*.5;
+          glow(c,x,y,8+pulse*6,"#94ceff",pulse);
+          for(const [radius,fill] of [[6,ink],[5,"#ffc35e"],[4,"#393078"]]){
             c.fillStyle=fill;c.beginPath();c.arc(x,y,radius,0,tau);c.fill();
           }
-          stamp(c,id,x,y,.25);
-          if(Math.sin(a*3+t*6)>.5){
+          stamp(c,id,x,y,.31);
+          if(pulse>.54){
             const u=Math.cos(a+tau/7)*r,v=Math.sin(a+tau/7)*r;
-            stroke(c,"#94faff",1,[x,y,(x+u)*.62,(y+v)*.62,(x+u)*.53,(y+v)*.53,u,v]);
+            lightning(c,[x,y,x*.84+u*.36,y*.84+v*.36,(x+u)*.55,(y+v)*.55,u*.88+x*.3,v*.88+y*.3,u,v],.9);
           }
         }
       }
@@ -341,6 +429,7 @@ var DragonHorse = (function(){
     }
   }
   function tracks(c,id,p,time){
+    if(id===6)stormWake(c,p,time);
     const dx=p.heading?.x||0,dy=p.heading?.y||0;
     for(let i=0;i<6;i++){
       const u=(time*1.8+i/6)%1,w=i%2?9:-9;
@@ -416,22 +505,7 @@ var DragonHorse = (function(){
     }else if(id===5){
       for(let i=0;i<6;i++)stamp(c,5,-113+i*26,14+10*Math.sin(i+phase),1.35,0,.8);
       dragon(c,s,age);
-    }else{
-      for(let i=-1;i<=1;i++){
-        const pts=[46,0];
-        for(let j=1;j<=10;j++){
-          const seed=j*j*17+i*3+Math.floor(phase*2);
-          const x=46-j*18+Math.sin(seed)*9,y=i*30+Math.sin(seed*1.7)*16;
-          if(j%2)pts.push(x+14,y-6,x+19,y+2);
-          pts.push(x,y);
-          if(j%3===1){
-            stroke(c,"#9bdcff",2,[x,y,x-22,y+i*14,x-14,y+i*16,x-37,y+i*26]);
-            spark(c,x,y,5,"#b092ff");
-          }
-        }
-        stroke(c,"#6c35fa99",13,pts);stroke(c,"#9c9aff",6,pts);stroke(c,white,2,pts);
-      }
-    }
+    }else thunderRush(c,u,age);
     c.restore();
   }
   // Follow the staff tip so aim stays independent of the mount's facing.
@@ -482,16 +556,19 @@ var DragonHorse = (function(){
   function menu($,m,sheet,save){
     const panel=$("mountPanel"),stage=$("steedStage"),home=$("homeHorse"),route=$("routeHorse");
     const list=$("steedList"),action=$("steedAction"),walk=$("steedWalk");
+    const trial=$("steedTrial");
     const quiet=window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    let chosen=0,mode=0,face=1,confirm=false,frame,epoch;
+    let chosen=0,mode=0,face=1,confirm=false,frame,epoch,midnight;
     const controls=[...panel.querySelectorAll("[data-pose]")];
     function portrait(canvas,s,pose,dir,time){
       const c=canvas.getContext("2d");
       c.clearRect(0,0,canvas.width,canvas.height);
       c.save();
-      const rush=pose===3,zoom=rush?(dir%2?1.34:.86)*(s.id===6 ? .85 : 1):pose===2?1.68:pose===1?1.84:2;
+      const rush=pose===3,storm=rush&&s.id===6;
+      const zoom=storm?(dir%2?1.18:.74):rush?(dir%2?1.34:.86):pose===2?1.68:pose===1?1.84:2;
       if(rush)c.lineJoin="round";
-      c.translate(canvas.width/2+(rush&&dir%2?(dir===1?51:-51):0),rush?(dir%2?145:dir===0?169:89):canvas.height-16);
+      const offset=storm?18:51;
+      c.translate(canvas.width/2+(rush&&dir%2?(dir===1?offset:-offset):0),rush?(dir%2?145:storm?(dir===0?138:114):dir===0?169:89):canvas.height-16);
       c.scale(zoom,zoom);
       const angle=[Math.PI/2,0,-Math.PI/2,Math.PI][dir];
       const heading={x:Math.cos(angle),y:Math.sin(angle)};
@@ -509,7 +586,8 @@ var DragonHorse = (function(){
       if(atlas.naturalWidth)c.drawImage(atlas,76,66*s.id,43,43,0,0,40,40);
     }
     function refresh(){
-      const show=m.whiteDragon&&m.ride,skin=skins[m.steed];
+      const id=pending(m),show=m.whiteDragon&&(m.ride||id),skin=skins[id||m.steed];
+      $("steedLabel").textContent=id?"试骑":"坐骑";
       $("menu").classList.toggle("riding",show);
       if(show){
         portrait(home,skin,0,1,0);
@@ -533,22 +611,37 @@ var DragonHorse = (function(){
     function render(){
       const s=skins[chosen],owned=owns(m,chosen),active=m.ride&&m.steed===chosen&&owned;
       const shop=m.whiteDragon&&!owned&&chosen===1;
+      const waiting=pending(m),queued=waiting===chosen&&!!waiting;
+      panel.style?.setProperty("--grade",rims[chosen]);
+      panel.style?.setProperty("--aura",s.tint);
+      $("steedGrade").textContent=grades[chosen];
+      $("steedHonor").hidden=chosen!==6;
+      const cleared=m.sky?.filter(n=>n===5).length||0;
+      $("steedHonor").textContent=cleared===18?"✦ 渡劫成圣 ✦":
+        "专属称号「渡劫成圣」 · 五重通关 "+cleared+"/18";
+      trial.hidden=!m.whiteDragon||owned;
+      trial.disabled=!available(m,chosen);
+      trial.textContent=queued?"取消试骑":trial.disabled?"今日已试骑":"免费试骑一局";
+      $("steedRule").textContent=waiting?skins[waiting].name+" · 下次进入第三关及以后试骑一局":
+        !trial.hidden?"每款每日一局 · 北京时间零点刷新 · 移速 +10%":"第三关起可骑乘 · 所有外观移速 +10%";
       $("steedName").textContent=s.name;
       $("steedNote").textContent=s.note;
       $("steedCount").textContent="已收集 "+skins.filter(v=>owns(m,v.id)).length+" / "+skins.length;
       $("steedGoal").textContent=!m.whiteDragon?"通关第二关鹰愁涧，解锁骑乘":active?
-        "已装备 · 第三关起骑乘出战":owned?"已解锁 · 可直接骑乘":shop&&m.coins<cost?
-        "还差 "+(cost-m.coins)+" 因果金币":s.goal+(shop?"兑换":"解锁");
-      action.disabled=active||(!owned&&(!shop||m.coins<cost));
-      action.textContent=active?"骑乘中":owned?"装备并骑乘":shop?(confirm?"确认花费 3000 金币":"兑换并骑乘"):"尚未解锁";
-      walk.disabled=!m.whiteDragon||!m.ride;
-      walk.textContent=m.whiteDragon&&!m.ride?"步行中":"切换步行";
+        (waiting?"试骑后自动恢复":"已装备 · 第三关起骑乘出战"):owned?"已解锁 · 可直接骑乘":shop&&m.coins<cost?
+        "还差 "+(cost-m.coins)+" 因果金币":shop?"3000 因果金币兑换":s.goal+"解锁";
+      action.hidden=!trial.hidden&&!shop;
+      action.disabled=(active&&!waiting)||(!owned&&(!shop||m.coins<cost));
+      action.textContent=active&&!waiting?"骑乘中":owned?"装备并骑乘":shop?(confirm?"确认花费 3000 金币":"兑换并骑乘"):"尚未解锁";
+      walk.hidden=!trial.hidden;
+      walk.disabled=!m.whiteDragon||(!m.ride&&!waiting);
+      walk.textContent=m.whiteDragon&&!m.ride&&!waiting?"步行中":"切换步行";
       for(const v of skins){
         const btn=list.children[v.id],ok=owns(m,v.id);
         btn.classList.toggle("locked",!ok);
         btn.classList.toggle("equipped",ok&&m.ride&&v.id===m.steed);
         btn.setAttribute("aria-pressed",chosen===v.id);
-        btn.setAttribute("aria-label",v.name+(ok?"，已解锁":"，"+v.goal+"解锁"));
+        btn.setAttribute("aria-label",v.name+"，"+grades[v.id]+(ok?"，已解锁":"，"+v.goal+"解锁"));
       }
       play();
     }
@@ -557,12 +650,19 @@ var DragonHorse = (function(){
       canvas.width=canvas.height=40;
       icon(canvas,s);el.appendChild(canvas);el.title=s.name;
       el.style.setProperty("--tint",s.tint);
+      el.style.setProperty("--rim",rims[s.id]);
       el.addEventListener("click",()=>{chosen=s.id;confirm=false;render();});
       list.appendChild(el);
     }
     controls.forEach((el,i)=>el.addEventListener("click",()=>{mode=i;play();}));
     $("steedTurn").addEventListener("click",()=>{face=(face+1)%4;play();});
-    walk.addEventListener("click",()=>{m.ride=false;confirm=false;save();render();});
+    trial.addEventListener?.("click",()=>{
+      if(!available(m,chosen))return render();
+      m.tryRide=pending(m)===chosen?0:chosen;
+      m.tryDay=today();
+      confirm=false;save();render();
+    });
+    walk.addEventListener("click",()=>{m.tryRide=0;m.ride=false;confirm=false;save();render();});
     action.addEventListener("click",()=>{
       if(!owns(m,chosen)&&!confirm){confirm=true;render();return;}
       if(equip(m,chosen,confirm)){confirm=false;save();render();}
@@ -575,11 +675,22 @@ var DragonHorse = (function(){
       }
       if(!panel.classList.contains("hidden"))play();
     }
+    function resetAtMidnight(){
+      clearTimeout(midnight);
+      midnight=setTimeout(()=>{
+        refresh();
+        if(!$("camp").classList.contains("hidden")&&!panel.classList.contains("hidden")){
+          confirm=false;render();
+        }
+        resetAtMidnight();
+      },86400000-(Date.now()+28800000)%86400000+50);
+    }
+    if(typeof setTimeout==="function")resetAtMidnight();
     sheet.addEventListener("load",loaded);
     atlas.addEventListener("load",loaded);
     return {refresh,open(){
       if(!list.children.length)skins.forEach(addChoice);
-      chosen=m.steed;face=1;mode=0;confirm=false;
+      chosen=pending(m)||m.steed;face=1;mode=0;confirm=false;
       render();
     }};
   }

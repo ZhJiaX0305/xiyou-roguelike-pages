@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/pixel/crown-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/pixel/crown-32.png">
   <link rel="preload" as="image" href="./assets/pixel/runtime/tang-sanzang.webp">
-  <link rel="stylesheet" href="./style.css?rev=fc341e6e68e4d201">
+  <link rel="stylesheet" href="./style.css?rev=ffbbb7a3f18f5752">
   <link rel="stylesheet" href="./chapter-hud.css?rev=7222efa3273567dd">
 </head>
 <body>
@@ -156,7 +156,7 @@
       <nav class="menu-actions">
         <button id="trainBtn"><i class="pixel-icon icon-sutra"></i>修行</button>
         <button id="allyBtn"><i class="pixel-icon icon-fist"></i>护法</button>
-        <button id="mountBtn"><canvas id="steedIcon" width="40" height="40" aria-hidden="true"></canvas>坐骑</button>
+        <button id="mountBtn"><canvas id="steedIcon" width="40" height="40" aria-hidden="true"></canvas><span id="steedLabel">坐骑</span></button>
         <button id="guideBtn"><i class="pixel-icon icon-beads"></i>图鉴</button>
       </nav>
     </section>
@@ -175,14 +175,16 @@
           </div>
           <div id="steedList" role="group" aria-label="试穿坐骑外观"></div>
           <div class="steed-info" aria-live="polite">
-            <h3 id="steedName"></h3><p id="steedNote"></p>
+            <div class="steed-heading"><b id="steedGrade"></b><h3 id="steedName"></h3></div><p id="steedNote"></p>
+            <small id="steedHonor" hidden></small>
             <strong id="steedGoal"></strong>
           </div>
           <div class="steed-actions">
+            <button id="steedTrial" class="primary-btn" hidden></button>
             <button id="steedWalk" class="ghost-btn"></button>
             <button id="steedAction" class="primary-btn"></button>
           </div>
-          <p class="steed-rule">第三关起可骑乘 · 所有外观移速 +10%</p>
+          <p class="steed-rule" id="steedRule">第三关起可骑乘 · 所有外观移速 +10%</p>
         </div>
         <div id="trainPanel">
           <nav id="trainingTabs" aria-label="修行分类">
@@ -407,7 +409,7 @@
   <script src="./tiles.js?rev=bee441cc7c2c077c"></script>
   <script src="./mountain.js?rev=6dcb162f643a9578"></script>
   <script src="./staff-art.js?rev=22618d1a2d8f4058"></script>
-  <script src="./mount.js?rev=7b03ece99efe09a8"></script>
+  <script src="./mount.js?rev=f487a725ee954eb3"></script>
   <script src="./gorge.js?rev=2179173b038ea6f5"></script>
   <script src="./village.js?rev=bed7b50ae238c8ac"></script>
   <script src="./wind.js?rev=b437e64cc95c336e"></script>
@@ -418,6 +420,6 @@
   <script src="./boss-fury.js?rev=7aca92e6ef2d7593"></script>
   <script src="./hard-mode.js?rev=bef14bc381171866"></script>
   <script src="./game-audio.js?rev=ecde086a61fba96b" data-bank-src="./audio-bank.js?rev=b28fc3f661352240"></script>
-  <script src="./app.js?rev=b918be4d036f6ac0"></script>
+  <script src="./app.js?rev=dcce2eb4a152fe9b"></script>
 </body>
 </html>
