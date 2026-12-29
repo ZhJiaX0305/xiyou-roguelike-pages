@@ -123,6 +123,8 @@
   function transition(next) {
     const now = context.currentTime;
     const duration = playing && next ? .55 : .25;
+    // Keep the menu about 6 dB quieter, including during crossfades.
+    const target = next?.scene.name === "road" ? .5 : 1;
     const outgoing = playing?.volume.gain;
     const from = outgoing?.value ?? 0;
     outgoing?.cancelScheduledValues(now);
@@ -133,7 +135,7 @@
       const fraction = step / steps, time = now + duration * fraction;
       const angle = fraction * Math.PI / 2;
       outgoing?.linearRampToValueAtTime(from * Math.cos(angle), time);
-      next?.volume.gain.linearRampToValueAtTime(Math.sin(angle), time);
+      next?.volume.gain.linearRampToValueAtTime(target * Math.sin(angle), time);
     }
     playing?.source.stop(now + duration);
     next?.source.start(now, next.source.loopStart);
