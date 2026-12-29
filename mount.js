@@ -518,7 +518,7 @@ var DragonHorse = (function(){
   function draw(c,run,sheet,quiet){
     const p=run.player,s=run.mount,face=run.bearing,side=face%2,view=side?1:face;
     const d=run.dash,fast=d&&d.left>0,moving=p.moving||fast;
-    const phase=moving?Math.floor(p.walkDistance/6)%stride.length:quiet?0:Math.floor(run.time*3)%4;
+    const phase=moving?Math.floor(p.walkDistance/8)%stride.length:quiet?0:Math.floor(run.time*3)%4;
     const y=moving?bounce[phase]:phase===1?1:0;
     c.save();c.imageSmoothingEnabled=false;
     c.fillStyle="#21102762";c.beginPath();c.ellipse(0,-1,side?33:21,6,0,0,Math.PI*2);c.fill();
@@ -696,5 +696,16 @@ var DragonHorse = (function(){
   }
   // Reserve 22.5 degrees each side of vertical for front and back.
   function profile(x,y){return Math.abs(x)>.4142*Math.abs(y);}
-  return {skins,owns,restore,equip,saddle,draw,menu,profile};
+  // Shared riderless portrait for the unlock ceremony and skin previews.
+  function passPortrait(canvas,id,done){
+    const paint=()=>{
+      const c=canvas.getContext('2d');
+      c.clearRect(0,0,132,78);
+      c.drawImage(layer(skins[id],1,0,false,false),0,-17);
+      done?.();
+    };
+    if(atlas.naturalWidth)paint();
+    else atlas.addEventListener('load',paint,{once:true});
+  }
+  return {skins,owns,restore,equip,saddle,draw,menu,profile,passPortrait};
 })();

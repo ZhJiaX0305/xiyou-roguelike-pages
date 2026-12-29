@@ -8,7 +8,7 @@
   <link rel="icon" type="image/png" sizes="16x16" href="./assets/pixel/crown-16.png">
   <link rel="icon" type="image/png" sizes="32x32" href="./assets/pixel/crown-32.png">
   <link rel="preload" as="image" href="./assets/pixel/runtime/tang-sanzang.webp">
-  <link rel="stylesheet" href="./style.css?rev=ffbbb7a3f18f5752">
+  <link rel="stylesheet" href="./style.css?rev=599930528068e85e">
   <link rel="stylesheet" href="./chapter-hud.css?rev=7222efa3273567dd">
 </head>
 <body>
@@ -367,6 +367,21 @@
         </footer>
       </div>
     </section>
+    <dialog id="arrival" aria-labelledby="joinKind joinName" aria-describedby="joinGift joinHow">
+      <div class="join-content">
+        <div class="join-hero">
+          <div id="joinKind"></div>
+          <canvas id="joinArt" width="320" height="194" aria-hidden="true"></canvas>
+          <h2 id="joinName"></h2>
+        </div>
+        <div class="join-copy">
+          <strong id="joinSkill"></strong>
+          <p id="joinGift"></p>
+          <p id="joinHow"></p>
+          <button type="button" id="joinContinue" class="primary-btn" autofocus>一同西行</button>
+        </div>
+      </div>
+    </dialog>
     <dialog class="modal-card" id="audioSettings" aria-labelledby="audioTitle">
       <h2 id="audioTitle">声音设置</h2>
       <div class="volume-row">
@@ -409,7 +424,7 @@
   <script src="./tiles.js?rev=bee441cc7c2c077c"></script>
   <script src="./mountain.js?rev=0162385d624fe727"></script>
   <script src="./staff-art.js?rev=22618d1a2d8f4058"></script>
-  <script src="./mount.js?rev=f487a725ee954eb3"></script>
+  <script src="./mount.js?rev=b293adc887748d30"></script>
   <script src="./gorge.js?rev=2179173b038ea6f5"></script>
   <script src="./village.js?rev=bed7b50ae238c8ac"></script>
   <script src="./wind.js?rev=b437e64cc95c336e"></script>
@@ -420,6 +435,6 @@
   <script src="./boss-fury.js?rev=7aca92e6ef2d7593"></script>
   <script src="./hard-mode.js?rev=bef14bc381171866"></script>
   <script src="./game-audio.js?rev=ecde086a61fba96b" data-bank-src="./audio-bank.js?rev=b28fc3f661352240"></script>
-  <script src="./app.js?rev=dcce2eb4a152fe9b"></script>
+  <script src="./app.js?rev=3ad3a96a7a50159c"></script>
 </body>
 </html>

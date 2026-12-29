@@ -1252,7 +1252,7 @@
     window.addEventListener("keydown", function(e) {
       if (e.altKey || e.metaKey || e.ctrlKey) return;
       // Let the dialog handle Escape without also resuming combat.
-      if ($("leaveDialog").open || $("audioSettings").open) return;
+      if ($("arrival").open || $("leaveDialog").open || $("audioSettings").open) return;
       if (e.code === "Escape" && !e.repeat) {
         if (!state) hide($("camp"));
         else if (state.inspecting) closeSkills();
@@ -1365,7 +1365,7 @@
     }
     if (state && state.coinFlight) state.coinFlight.clear();
     hide(menu); hide(result); hide(levelup); hide($("skillsModal")); hide($("pauseOverlay")); hide($("bossBanner")); hide($("bossTrack")); show(game);
-    state = { rank:rank, chapter: chapter, hard:!!hard, build:[], dash:null, dashCD:0, echoes:[], nextLotus:30, flowers:0, lotus:null, rerolls:2, counters:0, companion: selectedCompanion(meta), running: true, paused: false, inspecting: false, luck: meta.luck || 0, time: 0, stage: 0, spawnTimer: 0, spawnCount: 0, hostileShots: [], nextAim: 0, eliteCall: null, attackTimer: 0, soulTimer: 0, soulSequence: 0, sutraTimer: 0, staffTimer: 0, robeTimer: 0, bossSpawned: false, bossDeaths: [], mobDeaths: [], slamImpacts: [], staffSwipes: [], blastBursts: [], sutraSeals: [], waterSplashes: [], shake: null, bossDefeated: false, bossEffects: [], bossBannerRemaining: 0, hurtTimer: 0, wukongFx: 0, summon: null, summonDuration: summonDuration(meta.summonLevel), runCoins: 0, coins: coinLedger(), kills: 0, world: { width: 2200, height: 1800 }, camera: { x: 740, y: 620 }, particles: [], bullets: [], gems: [], enemies: [], popups: [], player: { facing:0, walkDistance:0, frame:0, x: 1100, y: 900, radius: 20, hp: 100, maxHp: 100, damage: 20, range: 120, speed: 1.8, attackRate: 1, cooldown: 1, pickup: 78, xp: 0, xpNeed: 14, level: 1, xpRate: 1, projectileSpeed: 9, projectiles: 1, spread: 0.12, armor: 0, regen: 0, lifesteal: 0, bounces: 0, focusTarget: null, focusStacks: 0, merit: meta.wukong ? 0 : 0, meritRate: 1, summonReady: meta.wukong, summoned: false, skills: {}, skillPower: {}, skillHistory: {}, pierce: 0 } };
+    state = { rank:rank, practice:!!practice, chapter: chapter, hard:!!hard, build:[], dash:null, dashCD:0, echoes:[], nextLotus:30, flowers:0, lotus:null, rerolls:2, counters:0, companion: selectedCompanion(meta), running: true, paused: false, inspecting: false, luck: meta.luck || 0, time: 0, stage: 0, spawnTimer: 0, spawnCount: 0, hostileShots: [], nextAim: 0, eliteCall: null, attackTimer: 0, soulTimer: 0, soulSequence: 0, sutraTimer: 0, staffTimer: 0, robeTimer: 0, bossSpawned: false, bossDeaths: [], mobDeaths: [], slamImpacts: [], staffSwipes: [], blastBursts: [], sutraSeals: [], waterSplashes: [], shake: null, bossDefeated: false, bossEffects: [], bossBannerRemaining: 0, hurtTimer: 0, wukongFx: 0, summon: null, summonDuration: summonDuration(meta.summonLevel), runCoins: 0, coins: coinLedger(), kills: 0, world: { width: 2200, height: 1800 }, camera: { x: 740, y: 620 }, particles: [], bullets: [], gems: [], enemies: [], popups: [], player: { facing:0, walkDistance:0, frame:0, x: 1100, y: 900, radius: 20, hp: 100, maxHp: 100, damage: 20, range: 120, speed: 1.8, attackRate: 1, cooldown: 1, pickup: 78, xp: 0, xpNeed: 14, level: 1, xpRate: 1, projectileSpeed: 9, projectiles: 1, spread: 0.12, armor: 0, regen: 0, lifesteal: 0, bounces: 0, focusTarget: null, focusStacks: 0, merit: meta.wukong ? 0 : 0, meritRate: 1, summonReady: meta.wukong, summoned: false, skills: {}, skillPower: {}, skillHistory: {}, pierce: 0 } };
     state.paths=tileScenes[chapter]?.art?.paths;
     state.honor=Math.max.apply(null,meta.sky);
     state.buddha=skyComplete();
@@ -2902,7 +2902,7 @@
       if (e.dead || dist({x:x,y:y},e) >= radius + e.radius) return;
       if (e.twin && sharedHit) return;
       if (e.twin) sharedHit = true;
-      if(hits)hits.push({x:e.x,y:e.y});
+      if(hits)hits.push({x:e.x,y:e.y,boss:!!e.boss});
       var strike = ally ? null : trainedHit(damage,true);
       var dealt = ally ? damage * (state.training ? 1 + state.training.allyPower * .05 : 1) *
         (e.boss && ally === "wukong" ? 3 : 1) : strike.amount;
@@ -3206,13 +3206,72 @@
       ctx.restore();
     });
   }
+  // All targets are struck at once. The golden wake sweeps along the
+  // perimeter of the original hit disc, even when Wukong runs on.
+  function goldSweep(fx,ground,t) {
+    const fade=1-t*t,turn=1-(1-t)**3,r=fx.radius;
+    ctx.save();
+    if(ground){
+      ctx.translate(Math.round(screenX(fx.x)),Math.round(screenY(fx.y)));
+      ctx.rotate(fx.angle);
+      if(fx.facing===3)ctx.scale(1,-1);
+      ctx.globalAlpha=fade*(quietMotion ? .48 : .78);
+      rakeArc(r-2,0,Math.PI*2,"#ffdb68",4);
+      if(!quietMotion){
+        // Two opposed ends of the staff leave tapered vermilion and gold ribbons.
+        ctx.rotate(-.7+turn*3.4);
+        for(let side=0;side<2;side++){
+          ctx.rotate(Math.PI);
+          for(let i=0;i<20;i++){
+            const a=-i*.15,k=(1-i/20)*fade;
+            ctx.globalAlpha=k*.72;
+            rakeArc(r-17*k,a-.16,a+.01,"#f36a20",32*k);
+            ctx.globalAlpha=k;
+            rakeArc(r-10*k,a-.16,a+.01,"#ffbf32",18*k);
+            rakeArc(r-5*k,a-.16,a+.01,"#fffaba",7*k);
+            if(i%3===0){
+              const d=r-22-16*Math.sin(i*3)*k;
+              rakeArc(d,a-.25,a,"#ffe172",4*k);
+            }
+          }
+          sparkle(r-7,0,15*fade,"#fffde2");
+        }
+        ctx.globalAlpha=fade*.52;
+        rakeArc(r*.61,-2.3,.25,"#ffcb46",9*fade);
+        rakeArc(r*.54,-1.7,.12,"#fff8bc",4*fade);
+      }
+    }else{
+      // Draw on the actual contacts, with a bigger spark for the triple boss hit.
+      for(const h of fx.hits){
+        ctx.save();
+        ctx.translate(Math.round(screenX(h.x)),Math.round(screenY(h.y))-(h.boss?48:21));
+        const size=h.boss?1.6:1;
+        ctx.scale(size,size);
+        ctx.globalAlpha=fade;
+        if(!quietMotion){
+          ctx.rotate(Math.atan2(h.y-fx.y,h.x-fx.x));
+          for(let i=0;i<7;i++){
+            const x=5+turn*(i%2?22:35);
+            ctx.rotate(Math.PI*2/7);
+            ctx.fillStyle=i%2?"#ff982c":"#ffe970";
+            ctx.fillRect(x,-2,(i%2?9:16)*fade,4);
+          }
+          sparkle(0,0,29*(1-turn),"#ff9b19");
+        }
+        sparkle(0,0,(quietMotion?8:19)*fade,"#fffbd0");
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
   function drawCompanionStrike(fx, ground) {
     var t=fx.age/fx.duration, fade=1-t, reach=1-(1-t)*(1-t);
     var rake=fx.weapon==="rake", moon=fx.weapon==="crescent";
     var color=moon?"#65defa":rake?"#ff9044":"#ffba32";
     var shine=moon?"#e7ffff":"#fff3a4";
     // The wave stays at contact. The glint follows the ally as it moves.
-    if(ground && !quietMotion){
+    if(fx.weapon==="gold")goldSweep(fx,ground,t);
+    else if(ground && !quietMotion){
       ctx.save();
       ctx.translate(Math.round(screenX(fx.x)),Math.round(screenY(fx.y)));
       ctx.rotate(fx.angle);
@@ -3258,7 +3317,7 @@
       sparkle(r*Math.cos(end),r*Math.sin(end),8,shine);
       ctx.restore();
     }
-    if(!ground && t<.52){
+    if(!ground && fx.weapon!=="gold" && t<.52){
       ctx.save();ctx.globalAlpha=1-t/.52;
       fx.hits.forEach(function(hit){
         sparkle(Math.round(screenX(hit.x)),Math.round(screenY(hit.y)-17),quietMotion?5:11-t*12,shine);
@@ -4438,11 +4497,98 @@
     ctx.fillStyle="#28172b"; ctx.fillText(p.text,x+1,y+2); ctx.fillStyle=p.color; ctx.fillText(p.text,x,y); ctx.restore();
   }
 
+  const recruits={
+    wukong:["孙悟空","金箍横扫","每秒横扫一圈，对首领造成三倍伤害。","功德满 100 点时，点击「召唤」助战。","#b54223"],
+    whiteDragon:["白龙马","踏云疾行","第三章起可骑乘，移动速度提高 10%。","在首页「坐骑」中切换骑乘或步行。","#187871"],
+    bajie:["猪八戒","九齿耙击","每秒抡起钉耙，击退身边的小怪。","在首页「护法」中选择八戒出战。","#a55526"],
+    shaseng:["沙悟净","护身杖阵","每秒挥杖，助战期间师父受到的伤害减半。","在首页「护法」中选择悟净出战。","#385688"]
+  };
+  function joinScene(c,ink) {
+    const light=c.createRadialGradient(160,98,21,160,98,173);
+    light.addColorStop(0,"#ffe39a");light.addColorStop(.48,ink);light.addColorStop(1,"#291826");
+    c.fillStyle=light;c.fillRect(0,0,320,194);
+    c.save();c.translate(160,94);
+    for(let i=0;i<32;i++){
+      c.rotate(Math.PI/16);
+      c.fillStyle=i%2?"#ffdc781a":"#ffed9b10";
+      c.beginPath();c.moveTo(0,0);c.lineTo(184,-10);c.lineTo(184,10);c.fill();
+    }
+    for(const r of [78,83]){
+      c.beginPath();c.arc(0,0,r,0,Math.PI*2);
+      c.strokeStyle=r===78?"#fff2af":"#ffdd8866";c.lineWidth=r===78?2:1;c.stroke();
+    }
+    for(let i=0;i<24;i++){
+      c.rotate(Math.PI/12);
+      shard(c,83,0,i%3?3:7,i%3?2:4,"#ffe593");
+    }
+    c.restore();
+    // Distant stepped peaks, low wisps and a gold-edged cloud beneath the feet.
+    for(let i=0;i<3;i++){
+      c.fillStyle=["#48203c4d","#32182c80","#281725"][i];
+      for(let x=0;x<320;x+=4){
+        const y=2*Math.round(65+i*13-Math.abs(x-160)*.16+6*Math.sin(x*.08+i)+3*Math.sin(x*.21));
+        c.fillRect(x,y,4,194-y);
+      }
+    }
+    for(let i=0;i<25;i++){
+      const x=(i*137)%310,y=(i*59)%115+20;
+      if(Math.abs(x-160)<62)continue;
+      shard(c,x,y,2,i%3?3:7,"#ffedaa");
+      if(i%3===0)shard(c,x,y,6,2,"#fff7cd");
+    }
+    for(let i=0;i<2;i++){
+      c.save();if(i){c.translate(320,0);c.scale(-1,1);}
+      for(let j=0;j<3;j++){
+        c.save();c.translate(j*22-14,108+j*33+i*7);
+        c.fillStyle="#ffd58391";
+        c.fillRect(0,0,61,3);c.fillRect(36,-6,42,2);c.fillRect(14,6,31,2);
+        c.restore();
+      }
+      c.restore();
+    }
+    oval(c,160,165,93,15,"#ffc05d");oval(c,160,164,91,14,"#873c27");
+    oval(c,160,164,79,10,"#ffcf74");oval(c,160,164,74,9,"#ffad48");
+    oval(c,160,164,49,6,"#6a2b2d");
+  }
+  function welcome(key) {
+    const box=$("arrival"),horse=key==="whiteDragon";
+    const [name,skill,gift,how,ink]=recruits[key];
+    $("joinKind").textContent=horse?"坐骑解锁":"护法入队";
+    $("joinName").textContent=name;
+    $("joinSkill").textContent=skill;
+    $("joinGift").textContent=gift;
+    $("joinHow").textContent=how;
+    if(!box.showModal)return;
+    box.showModal();
+    const c=$("joinArt").getContext("2d");
+    if(!c?.createRadialGradient)return;
+    const active=()=>box.open && $("joinName").textContent===name;
+    joinScene(c,ink);
+    c.imageSmoothingEnabled=false;
+    if(horse){
+      const card=document.createElement("canvas");
+      card.width=132;card.height=78;
+      DragonHorse.passPortrait(card,0,()=>active()&&c.drawImage(card,36,22,264,156));
+    }else{
+      const data=BOSS_ATLAS_DATA["ally-"+key],f=data.frames[0],image=new Image();
+      image.onload=()=>{
+        if(!active())return;
+        const w=Math.round(137*f.w/f.h);
+        c.drawImage(image,f.x,f.y,f.w,f.h,160-Math.round(w/2),27,w,137);
+      };
+      image.src=data.src;
+    }
+  }
+  $("joinContinue").addEventListener("click",()=>$("arrival").close());
+  $("arrival").addEventListener("close",()=>$("resultScroll").focus?.({preventScroll:true}));
+
   function endRun(win) {
     if (!state || !state.running) return;
     clearMotion();
     if (state.coinFlight) state.coinFlight.clear();
     $("toast").classList.remove("show"); state.running = false; cancelAnimationFrame(raf);
+    const key=clearKey(state.chapter);
+    const joined=win && !state.hard && !state.practice && recruits[key] && !meta[key];
     settleCoins(win);
     const ownedBefore=win && window.DragonHorse && DragonHorse.skins.map(s=>DragonHorse.owns(meta,s.id));
     var newer = extraChapters[state.chapter];
@@ -4497,6 +4643,7 @@
     $("resultActions").innerHTML = ascend + (hasNext ? '<button class="primary-btn" data-action="next">' + (state.hard ? "下一章·困难" : "前往下一章") + '</button>' : '') + '<button class="primary-btn" data-action="again">' + (win ? "重游本章" : "再闯一次") + '</button><button class="ghost-btn" data-action="menu">返回首页</button><button class="ghost-btn" data-action="share">分享战绩</button>';
     resultScroll.scrollTop = 0;
     updateResultHint();
+    if(joined)welcome(key);
   }
 
   function shareResult() {
