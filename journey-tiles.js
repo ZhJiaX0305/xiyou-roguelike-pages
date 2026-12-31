@@ -484,19 +484,6 @@ var JourneyTiles=(function(){
     c.globalAlpha=1;
   }
   const emberInk={7:'#75ffd1',9:'#ffc1ff',10:'#62ffd1',12:'#81faff',13:'#82e4ff',16:'#ffbcda',17:'#bf8bf2'};
-  // Reserve a walkable route from the cast origin to short-lived objectives.
-  // Only footprints intersecting the route are affected, only during the cast.
-  function passable(s,b){
-    if(!s?.bossEffects?.length)return false;
-    return s.bossEffects.some(f=>{
-      const near=q=>q && hypot(q.x-b.baseX,q.y-b.y)<b.block+82;
-      if(f.kind==='moon')return abs(f.x-b.baseX)<b.block+48;
-      if(f.kind==='tide')return abs(f.gap-b.baseX)<b.block+48;
-      if(f.kind==='rain')return f.marks.some(near);
-      if(f.kind==='pot'||f.kind==='hoop')return hypot(f.target.x-b.baseX,f.target.y-b.y)<b.block+180;
-      return near(f.safe)||near(f.lock)||near(f.cover)||near(f.fan);
-    });
-  }
   // Do not let scenery hide a sweep, a safe circle or a temporary objective.
   function coversWarning(s,p){
     if(!s.bossEffects?.length)return false;
@@ -515,7 +502,15 @@ var JourneyTiles=(function(){
     const colors=palette.split(' ').map(v=>'#'+v);
     const sprites=indices.map(i=>sheets[index][i]);
     const art=createTileWorld({
-      sprites,seedStart:8737*id,animate,water,coversWarning,passable,
+      sprites,seedStart:8737*id,animate,water,coversWarning,
+      landmark(o){
+        if(id===5 && o.id===0)return "wreck";
+        if(o.baseX===sites[4][1] && o.y===sites[4][2])return "north";
+        if(id===16 && o.id===1)return "house";
+      },
+      masonry:[colors[0],colors[3],colors[4],colors[5],colors[6]],
+      rear:[8,10,13].includes(id) ? null : border,
+      arch:[6,10,14].includes(id),
       flooded:[5,8,10,12,14,16].includes(id) ? (i,j)=>material(id,i-27,j-22)===WATER : null,
       paint(args){
         return compile(id,colors,sites,border,args);
@@ -532,7 +527,7 @@ var JourneyTiles=(function(){
         c.fillStyle=glow;c.fillRect(x-radius,y-radius,radius*2,radius*2);
       }
     });
-    
+
     art.guardian=(c,s,e)=>{
       c.save();c.translate(0,-65);
       const g=c.createRadialGradient(0,0,6,0,0,112);

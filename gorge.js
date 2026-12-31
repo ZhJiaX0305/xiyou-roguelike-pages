@@ -317,6 +317,7 @@ var GorgeArt = (function(){
     c.restore();
   }
   const map=createTileWorld({sprites,paint,water,animate,accent,seedStart:2057,
+    landmark:o=>o.id===10?"falls":null,
     flooded:(i,j)=>material(i-27,j-22)!==PATH,
     backdrop:"#113756",bossTint:"#160e402c",shadow:"#06173591"});
   return Object.assign({guardian,ripple},map);

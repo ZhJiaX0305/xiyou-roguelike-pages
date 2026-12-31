@@ -66,6 +66,8 @@ var FourthVolume=(function(){
       if(kind==="rain"){
         // Either seal is reachable first on foot. Never put a seal behind the world edge.
         f.marks=[{x:p.x+dir*102,y:p.y},{x:p.x,y:p.y+side*102}];
+        s.paths?.objective(f.marks[0],p);
+        s.paths?.objective(f.marks[1],p,f.marks[0]);
         f.radius=42/s.bossScale;
       }else if(kind==="skyBolt"){
         f.radius=61*s.bossScale;f.end=delay+1.6+.38;
@@ -80,6 +82,8 @@ var FourthVolume=(function(){
       }else if(kind==="fracture"){
         f.width=(hard?43:34)*s.bossScale;
         f.angle=boss.skillIndex%4===3?tau/8:0;
+        const len=Math.hypot(world.width,world.height);
+        f.axes=[f.angle,f.angle+Math.PI/2].map(a=>s.wall?.span(f.target,a,len,f.width) || {back:len,front:len});
         if(f.angle)f.hint="直移";
       }else if(kind==="hoop"){
         // Escape through the marked sector before the ring snaps closed.
@@ -91,7 +95,9 @@ var FourthVolume=(function(){
         f.width=46*s.bossScale;
         const x=clamp(p.x+Math.cos(aim)*128,48,world.width-48);
         const y=clamp(p.y+Math.sin(aim)*128,86,world.height-48);
-        f.to={x,y};
+        const dx=x-f.origin.x,dy=y-f.origin.y;
+        const k=s.wall?.reach(f.origin,dx,dy,f.width)??1;
+        f.to={x:f.origin.x+k*dx,y:f.origin.y+k*dy};
         f.travel=clamp(dist(f.origin,f.to)/620,.25,.88);
         f.back=delay+f.travel+.88;
         f.end=(hard?f.back:delay)+f.travel+.23;
@@ -116,7 +122,7 @@ var FourthVolume=(function(){
       face(boss,x-boss.x,y-boss.y);
       boss.walkDistance+=Math.hypot(x-boss.x,y-boss.y);boss.moving=true;
       boss.x=x;boss.y=y;
-      if(dist(p,boss)<=f.width)impact(a,true);
+      if(dist(p,boss)<=f.width && !s.wall?.blocks(boss,p))impact(a,true);
     }
     function tick(dt){
       const f=fx;f.age+=dt;
@@ -135,24 +141,26 @@ var FourthVolume=(function(){
         }
       }else if(f.kind==="skyBolt"){
         if(f.marks.length<3&&f.age>=f.marks.length*.8)f.marks.push({...pos(p),at:f.age+f.delay});
-        for(const m of f.marks)if(f.age>=m.at)impact(m,dist(p,m)<=f.radius);
+        for(const m of f.marks)if(f.age>=m.at)impact(m,dist(p,m)<=f.radius && !s.wall?.blocks(m,p));
       }else if(f.kind==="rush"){
         charge(f,t);
       }else if(t>=0){
         if(f.kind==="blades"){
           const r=dist(p,boss),dot=(p.x-boss.x)*Math.cos(f.angle)+(p.y-boss.y)*Math.sin(f.angle);
-          impact(f,r<=f.reach&&dot>=r*Math.cos(f.spread));
+          impact(f,r<=f.reach&&dot>=r*Math.cos(f.spread)&&!s.wall?.blocks(boss,p));
         }else if(f.kind==="fracture"){
           const u=Math.cos(f.angle),v=Math.sin(f.angle);
-          impact(f,Math.min(Math.abs(x*u+y*v),Math.abs(y*u-x*v))<=f.width);
+          const within=(along,side,axis)=>Math.abs(side)<=f.width && along>=-axis.back && along<=axis.front;
+          impact(f,!s.wall?.blocks(f.target,p) && (within(x*u+y*v,y*u-x*v,f.axes[0]) ||
+            within(y*u-x*v,x*u+y*v,f.axes[1])));
         }else if(f.kind==="pot"){
           impact(f,d<f.radius||d>f.outer);
         }else if(f.kind==="hoop"){
           const through=x*Math.cos(f.angle)+y*Math.sin(f.angle)>=d*Math.cos(f.spread);
           impact(f,d<f.radius||(!through&&d<f.outer));
         }else{
-          impact(f,d<=f.radius);
-          if(f.age>=f.echo)impact(f.target,d>f.radius&&d<=f.outer);
+          impact(f,d<=f.radius && !s.wall?.blocks(f.target,p));
+          if(f.age>=f.echo)impact(f.target,d>f.radius&&d<=f.outer&&!s.wall?.blocks(f.target,p));
         }
       }
       if(f.age>=f.end){
@@ -168,7 +176,7 @@ var FourthVolume=(function(){
       stun=Math.max(0,stun-dt);
       if(s.eliteCall && s.eliteCall.gate)return;
       if(fx)tick(dt);
-      else if(stun<=0&&(boss.skillTimer-=dt)<=0 && !s.doomSeal){cast();tick(0);}
+      else if(stun<=0&&(boss.skillTimer-=dt)<=0 && !s.doomSeal && !s.wall?.blocks(boss,p)){cast();tick(0);}
     }
     function label(){
       if(stun>0)return "破阵 · 停手 "+stun.toFixed(1);
@@ -300,12 +308,11 @@ var FourthVolume=(function(){
     }
     function fracture(f,t){
       ctx.save();ctx.translate(f.target.x,f.target.y);ctx.rotate(f.angle);
-      const len=Math.hypot(world.width,world.height),w=f.width;
-      for(let i=0;i<2;i++){
+      for(const {back,front} of f.axes){
+        const origin={x:-back,y:0};
+        cue.lane(origin,0,back+front,f.width,t,f.delay,false);
+        BossPixels.seam(ctx,origin,0,back+front,f.width,t,"ice",quiet);
         ctx.rotate(Math.PI/2);
-        const origin={x:-len,y:0};
-        cue.lane(origin,0,2*len,w,t,f.delay,false);
-        BossPixels.seam(ctx,origin,0,2*len,w,t,"ice",quiet);
       }
       ctx.restore();
     }

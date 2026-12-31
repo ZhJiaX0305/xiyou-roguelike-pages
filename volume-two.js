@@ -31,6 +31,7 @@ var SecondVolume = (function () {
       silver = {...boss, role:"silver",type:"银角",x:2*p.x-boss.x};
       silver.x = clamp(silver.x,camera.x+78,camera.x+canvas.width-78);
       silver.y = clamp(p.y+146,camera.y+128,camera.y+canvas.height-40);
+      s.paths?.place(silver,p);
       Object.defineProperty(silver,"hp",{get:()=>boss.hp,set:v=>{boss.hp=v;}});
       Object.defineProperty(boss,"twin",{value:silver});
       Object.defineProperty(silver,"twin",{value:boss});
@@ -67,8 +68,11 @@ var SecondVolume = (function () {
       formation.duration = Math.max(.001,boss.skillTimer);
       // In a shallow viewport favor horizontal separation.
       if (distance(near,far)<110) far.x=clamp(near.x+side*140,camera.x+60,camera.x+canvas.width-60);
+      s.paths?.objective(near,p);
+      s.paths?.objective(far,p,near);
       for (const e of [boss,silver]) {
         const q = formation[e.role];
+        if(s.wall?.blocks(e,q,9) || s.wall?.blocks(q,p)){formation=null;return;}
         q.from=point(e);
         fragments(e,e===boss?"#ffd173":"#a4c8ff");
       }
@@ -108,6 +112,9 @@ var SecondVolume = (function () {
       if(index===0){
         fx.x=p.x;
         fx.y=clamp(p.y-205,camera.y+66,camera.y+canvas.height-64);
+        const span=s.wall?.span(fx.target,Math.PI/2,world.height,fx.radius);
+        fx.top=span?p.y-span.back:0;
+        fx.bottom=span?p.y+span.front:world.height;
         fx.lanes=[p.x];
         for(const d of [-1,1,-2,2]){
           const x=p.x+150*d;
@@ -123,6 +130,7 @@ var SecondVolume = (function () {
           Math.min(camera.y+canvas.height-26,p.y+254);
         fx.y=fx.start;
         fx.end=warning+(fx.dir>0?world.height-fx.start:fx.start)/190;
+        fx.front=s.wall?.front(fx.start,fx.dir,(fx.end-warning)*190,world.width);
       }
       chime(index<2?[392,294]:index<4?[587,880]:[220,330],.32);
       tickSkill(0);
@@ -150,18 +158,18 @@ var SecondVolume = (function () {
       f.warning=Math.max(0,f.warningTotal-t);
       if(f.owner.cast)f.owner.cast.remaining=f.warning;
       if(f.kind==="masks"){
-        if(t>=1.55)strike(f,Math.abs(p.x-f.x)<=f.radius,22);
+        if(t>=1.55)strike(f,Math.abs(p.x-f.x)<=f.radius && p.y>=f.top && p.y<=f.bottom,22);
       }else if(f.kind==="bones"){
         for(let j=0;j<3;j++){
           const age=t-j*.75;
           if(age<0)continue;
           const m=f.marks[j] ??= point(p);
-          if(age>=.9)strike(m,distance(m,p)<=f.radius,14);
+          if(age>=.9)strike(m,distance(m,p)<=f.radius && !s.wall?.blocks(m,p),14);
         }
       }else if(f.kind==="moon"){
         f.y=f.start+f.dir*190*Math.max(0,t-1.35);
         if(t>=1.35 && (f.y-p.y)*f.dir>=0){
-          strike(f,Math.abs(p.x-f.x)>f.radius,24);
+          strike(f,Math.abs(p.x-f.x)>f.radius && (!f.front || f.front.covers(p)),24);
           f.end=Math.min(f.end,t+.9);
         }
       }else if(f.kind==="stars"){
@@ -169,7 +177,11 @@ var SecondVolume = (function () {
           if(t<j*1.05)continue;
           const m=f.marks[j] ??= {...point(p),a:j?-.78:.78};
           const lateral=(p.x-m.x)*Math.sin(m.a)-(p.y-m.y)*Math.cos(m.a);
-          if(t>=(j?2.05:1.05))strike(m,Math.abs(lateral)<=f.radius,18);
+          const along=(p.x-m.x)*Math.cos(m.a)+(p.y-m.y)*Math.sin(m.a);
+          const len=Math.hypot(world.width,world.height);
+          m.span??=s.wall?.span(m,m.a,len,f.radius) || {back:len,front:len};
+          if(t>=(j?2.05:1.05))strike(m,Math.abs(lateral)<=f.radius &&
+            along>=-m.span.back && along<=m.span.front && !s.wall?.blocks(m,p),18);
         }
       }else if(f.kind==="gourd"){
         if(!f.locked){
@@ -179,10 +191,11 @@ var SecondVolume = (function () {
         const c=Math.cos(f.angle), sn=Math.sin(f.angle);
         const along=q=>(q.x-boss.x)*c+(q.y-boss.y)*sn;
         const across=q=>Math.abs((q.x-boss.x)*sn-(q.y-boss.y)*c);
-        f.block=along(silver)>0&&across(silver)<=28;
-        f.length=t>=2.8&&f.block?along(silver):3000;
+        const reach=s.wall ? s.wall.length(boss,f.angle,3000,f.radius) : 3000;
+        f.block=along(silver)>0&&along(silver)<=reach&&across(silver)<=28;
+        f.length=t>=2.8&&f.block?along(silver):reach;
         if(t>=2.8&&!f.fired){
-          strike(f,along(p)>=0 && along(p)<f.length && across(p)<=f.radius,24);
+          strike(f,along(p)>=0 && along(p)<f.length && across(p)<=f.radius && !s.wall?.blocks(boss,p),24);
           if(f.block)interrupt();
         }
       }else if(f.kind==="thunder"){
@@ -190,9 +203,9 @@ var SecondVolume = (function () {
           f.target=point(p);
           f.locked=t>=1.8;
         }
-        f.block=distance(f.target,boss)<=f.radius;
+        f.block=distance(f.target,boss)<=f.radius && !s.wall?.blocks(f.target,boss);
         if(t>=2.85&&!f.fired){
-          strike(f,distance(f.target,p)<=f.radius,26);
+          strike(f,distance(f.target,p)<=f.radius && !s.wall?.blocks(f.target,p),26);
           if(f.block)interrupt();
         }
       }
@@ -226,7 +239,10 @@ var SecondVolume = (function () {
       } else if(stun<=0) {
         if(silver&&!formation) separateKings();
         boss.skillTimer-=dt;
+        const caster=silver && boss.skillIndex%2 ? silver : boss;
+        if(s.wall?.blocks(caster,p)){formation=null;return;}
         if(silver && boss.skillTimer<=.85 && !formation)takePositions();
+        if(formation && s.wall?.blocks(formation[caster.role],p)){formation=null;return;}
         if(boss.skillTimer<=0 && !s.doomSeal)cast();
       }
     }
@@ -292,9 +308,10 @@ var SecondVolume = (function () {
         });
         return;
       }
-      const top=camera.y;
-      cue.lane({x:f.x,y:top-2},Math.PI/2,canvas.height+4,f.radius,t-f.warningTotal,f.warningTotal,false);
-      const y=clamp(f.y,camera.y+58,camera.y+canvas.height-54);
+      const top=Math.max(f.top,camera.y-2),bottom=Math.min(f.bottom,camera.y+canvas.height+2);
+      if(top>=bottom)return;
+      cue.lane({x:f.x,y:top},Math.PI/2,bottom-top,f.radius,t-f.warningTotal,f.warningTotal,false);
+      const y=clamp(f.y,Math.min(top+58,bottom),Math.max(bottom-54,top));
       for(const x of f.lanes){
         const real=x===f.x;
         if(real){
@@ -307,8 +324,8 @@ var SecondVolume = (function () {
         mask(x,y,real,1.12);
       }
       if(f.fired){
-        ctx.save();ctx.beginPath();ctx.rect(f.x-f.radius,top,2*f.radius,canvas.height);ctx.clip();
-        for(let v=Math.floor(top/96)*96;v<top+canvas.height+96;v+=96)
+        ctx.save();ctx.beginPath();ctx.rect(f.x-f.radius,top,2*f.radius,bottom-top);ctx.clip();
+        for(let v=Math.floor(top/96)*96;v<bottom+96;v+=96)
           spikes(f.x,v,f.radius,t-f.warningTotal);
         ctx.restore();
       }
@@ -325,15 +342,16 @@ var SecondVolume = (function () {
         f.marks.forEach((m,j)=>{
           const age=t-(j?2.05:1.05);
           if(age>.44)return;
-          const len=Math.hypot(world.width,world.height);
-          const start={x:m.x-len*Math.cos(m.a),y:m.y-len*Math.sin(m.a)};
-          cue.lane(start,m.a,2*len,f.radius,age,j?1:1.05,false);
-          BossPixels.seam(ctx,start,m.a,2*len,f.radius,age,"gold",quiet);
+          const {back,front}=m.span;
+          const start={x:m.x-back*Math.cos(m.a),y:m.y-back*Math.sin(m.a)};
+          cue.lane(start,m.a,back+front,f.radius,age,j?1:1.05,false);
+          BossPixels.seam(ctx,start,m.a,back+front,f.radius,age,"gold",quiet);
           if(age>=0)star(m.x,m.y,26,"#fff8a6");
         });
         return;
       }
       const front=f.y;
+      ctx.save();f.front?.clip(ctx);
       if(f.warning>0){
         cue.wave(front,f.dir,190*(f.end-f.warningTotal),f.x,f.radius,t/f.warningTotal,world);
         for(let x=40;x<world.width;x+=96) {
@@ -366,6 +384,7 @@ var SecondVolume = (function () {
         line(x,camera.y,x,camera.y+canvas.height,"#fff4a1",2);
         star(x,front,24,"#ffcf4c");
       }
+      ctx.restore();
     }
     function weapon(e,gold) {
       const x=e.x,y=e.y;

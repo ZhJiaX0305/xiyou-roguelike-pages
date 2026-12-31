@@ -155,7 +155,7 @@ var VillageArt=(function(){
       }
     }
     // Clusters around the open lanes. The width of a house matters for
-    // collisions, while the roof is transparent to movement underneath.
+    // collisions, including the enclosed space below the roof.
     function place(id,x,y,k=1){
       const [width,ratio]=[[103,3],[91,3.3],[23,1.35],[24,1.35],[48,2.4],[38,1.6],
         [12,1.4],[42,1.8],[34,2.9],[18,1.7],[0,1],[0,1]][id];
@@ -209,7 +209,7 @@ var VillageArt=(function(){
         }
         if(x%120===0)stamp(11,x,y+7,1.1);
       }
-      for(const x of [206,1100,1998])put(0,x,y===1?22:2046,1.09);
+      for(const x of [206,1100,1998])if(y!==1||x!==1100)put(0,x,y===1?22:2046,1.09);
     }
     // Dappled sunset, fixed to the world along with the shadows.
     for(let x=-400;x<1250;x+=210+int(170)){
@@ -277,6 +277,8 @@ var VillageArt=(function(){
     c.restore();
   }
   const map=createTileWorld({sprites,paint,animate,accent,coversWarning,seedStart:3097,
+    landmark:o=>o.id===0?"north":o.id===1?"house":null,
+    masonry:["#482c2c","#965740","#da975b","#3d5656","#fbc76e"],
     backdrop:'#8b5c40',bossTint:'#41122a24',shadow:'#26182491'});
   return Object.assign({guardian},map);
 })();

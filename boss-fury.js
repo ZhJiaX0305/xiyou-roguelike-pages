@@ -104,7 +104,10 @@ var BossFury = (function(){
     function lane(q,angle,len,r,wait=0){
       marks.push({q,angle,len,r:r*scale,at:spec.delay+wait});
     }
-    function across(q,angle,len,r,wait){lane(step(q,angle,-len),angle,2*len,r,wait);}
+    function across(q,angle,len,r,wait){
+      lane(step(q,angle,-len),angle,2*len,r,wait);
+      marks[marks.length-1].center=q;
+    }
     spec.layout({p,a,area,lane,across});
     return {owner,spec,marks,age:0,end:Math.max(...marks.map(m=>m.at))+.52};
   }
@@ -162,7 +165,21 @@ var BossFury = (function(){
       turn++;
       const spell=run.active=build(owner,s.player,s.bossScale);
       // Keep the entire wind eye (including its safe centre) on open ground.
-      if(s.wall)for(const m of spell.marks)s.wall.pushOut(m.q,m.r);
+      if(s.wall)spell.marks=spell.marks.filter(m=>{
+        if(s.chapter===4)s.wall.pushOut(m.q,m.r);
+        if(m.center){
+          // Two-sided seams spread from their centre, not from the screen edge.
+          const back=s.wall.length(m.center,m.angle+pi,m.len/2,m.r);
+          m.q=step(m.center,m.angle,-back);
+          m.len=back+s.wall.length(m.center,m.angle,m.len/2,m.r);
+          return m.len>0;
+        }
+        if(m.len){
+          m.len=s.wall.length(m.q,m.angle,m.len,m.r);
+          return m.len>0;
+        }
+        return !s.wall.contains(m.q.x,m.q.y);
+      });
       const {name,delay}=spell.spec;
       face(owner,s.player.x-owner.x,s.player.y-owner.y);
       owner.cast={kind:"fury",name,duration:delay,remaining:delay};

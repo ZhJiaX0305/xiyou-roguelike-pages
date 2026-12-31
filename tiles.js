@@ -1,3 +1,112 @@
+// Build cover from the same foot pivots and sprite sizes used by the map.
+// Roofs and cliff faces have a rectangular footprint. A tree only blocks at
+// its trunk, never over the canopy. Water is handled separately by shorePaths.
+function sceneryWall(ridge){
+  const shapes=[],cells=new Map();
+  const cell=x=>Math.floor(x/128),key=(x,y)=>x+y*64;
+  // Walking queries dominate a crowded frame. Index the foot boxes once
+  // with room for a player, a gem or a lotus. Large spells use all shapes.
+  function nearby(x,y,r){
+    return r<=20 ? cells.get(key(cell(x),cell(y))) || [] : shapes;
+  }
+  function add(o,kind){
+    const building=!!kind;
+    o.fixed=building;
+    const rx=building ? Math.round(o.w*.414) : o.block;
+    const bottom=o.y-2, top=kind==="north" ? -240 : o.y-o.h+6;
+    const b={x:o.baseX,y:building?(top+bottom)/2:o.y-6,rx,
+      ry:building?(bottom-top)/2:o.block/o.footprintRatio,building};
+    shapes.push(b);
+    for(let y=cell(b.y-b.ry-20);y<=cell(b.y+b.ry+20);y++){
+      for(let x=cell(b.x-rx-20);x<=cell(b.x+rx+20);x++){
+        const k=key(x,y);
+        if(!cells.has(k))cells.set(k,[]);
+        cells.get(k).push(b);
+      }
+    }
+  }
+  function contains(x,y,r=0){
+    if(ridge?.contains(x,y,r))return true;
+    for(const b of nearby(x,y,r)){
+      const dx=x-b.x,dy=y-b.y,w=b.rx+r,h=b.ry+r;
+      if(Math.abs(dx)>=w || Math.abs(dy)>=h)continue;
+      if(b.building || (dx/w)**2+(dy/h)**2<1)return true;
+    }
+    return false;
+  }
+  function pushOut(p,r){
+    ridge?.pushOut(p,r);
+    for(const b of nearby(p.x,p.y,r)){
+      const x=p.x-b.x,y=p.y-b.y,w=b.rx+r,h=b.ry+r;
+      if(Math.abs(x)>=w || Math.abs(y)>=h)continue;
+      if(b.building){
+        if(w-Math.abs(x)<h-Math.abs(y))p.x=b.x+Math.sign(x||1)*w;
+        else p.y=b.y+Math.sign(y||1)*h;
+      }else{
+        const d=Math.hypot(x/w,y/h);
+        if(d<1){p.x=b.x+(d?x/d:w);p.y=b.y+(d?y/d:0);}
+      }
+    }
+  }
+  // Intersect the entire segment. Sampling only the end point lets fast
+  // shots and returning weapons skip a narrow pillar on long frames.
+  function reach(a,dx,dy,r=0){
+    let end=ridge?.reach(a,dx,dy,r)??1;
+    for(const b of shapes){
+      const x=a.x-b.x,y=a.y-b.y,w=b.rx+r,h=b.ry+r;
+      if(Math.min(x,x+dx)>=w || Math.max(x,x+dx)<=-w ||
+         Math.min(y,y+dy)>=h || Math.max(y,y+dy)<=-h)continue;
+      if(b.building){
+        if((Math.abs(x)>=b.rx && x*dx>0) || (Math.abs(y)>=b.ry && y*dy>0))continue;
+        const u=dx?(-Math.sign(dx)*w-x)/dx:-Infinity,v=dy?(-Math.sign(dy)*h-y)/dy:-Infinity;
+        const t=Math.max(0,u,v);
+        if(t<end && t<(dx?u+2*w/Math.abs(dx):Infinity) && t<(dy?v+2*h/Math.abs(dy):Infinity))end=t;
+      }else{
+        const dot=x*dx/(w*w)+y*dy/(h*h);
+        const c=(x/w)**2+(y/h)**2-1;
+        if(dot>=0){
+          if(c<0 && (x/b.rx)**2+(y/b.ry)**2<1)return 0;
+          continue;
+        }
+        const speed=(dx/w)**2+(dy/h)**2,disc=dot*dot-speed*c;
+        if(disc>0)end=Math.min(end,Math.max(0,(-dot-Math.sqrt(disc))/speed));
+      }
+      if(!end)break;
+    }
+    return end;
+  }
+  return {add,clear(){shapes.length=0;cells.clear();},contains,pushOut,reach,
+    blocks(a,b,r){return reach(a,b.x-a.x,b.y-a.y,r)<1;},
+    // Lock a travelling front by columns. A post stops the water behind
+    // it without cancelling the wave across the rest of the arena.
+    front(y,dir,len,width){
+      const columns=[],step=8;
+      for(let x=0;x<width;x+=step){
+        columns.push(len*reach({x:x+step/2,y},0,dir*len,step/2));
+      }
+      return {
+        covers(p){return (p.y-y)*dir<=columns[Math.floor(p.x/step)];},
+        clip(c){
+          c.beginPath();
+          for(let i=0;i<columns.length;){
+            let j=i+1;
+            while(j<columns.length && columns[j]===columns[i])j++;
+            c.rect(i*step,y-dir*55,(j-i)*step,dir*(55+columns[i]));
+            i=j;
+          }
+          c.clip();
+        }
+      };
+    },
+    // A ground fissure expands in both directions from its warning mark.
+    span(a,angle,len,r){
+      const back=this.length(a,angle+Math.PI,len,r),front=this.length(a,angle,len,r);
+      return {back,front};
+    },
+    length(a,angle,len,r){return len*reach(a,len*Math.cos(angle),len*Math.sin(angle),r);}
+  };
+}
+
 // Shared tile renderer. The playable area starts at (0, 0). Six extra
 // rows and columns keep the camera covered at the boundary and during shake.
 function createTileWorld(options){
@@ -5,6 +114,7 @@ function createTileWorld(options){
   const {sprites,paint,seedStart,backdrop,bossTint,shadow,water,animate,accent}=options;
   const TILE=40, PIXEL=2, PAD=6, N=TILE/PIXEL;
   let cache;
+  const cover=sceneryWall(options.wall);
   function framing(w,h){
     return {side:Math.min(122,Math.floor(w*.18)),north:Math.min(145,Math.floor(h*.23)),
       south:Math.min(98,Math.floor(h*.15))};
@@ -13,10 +123,11 @@ function createTileWorld(options){
     const m=document.createElement('canvas');m.width=w;m.height=h;return m;
   }
   function compile(sheet,s){
+    cover.clear();
     const cols=s.world.width/TILE,rows=s.world.height/TILE;
     const grid=Array.from({length:rows+2*PAD},()=>new Uint8Array(cols+2*PAD));
     const ground=surface(grid[0].length*N,grid.length*N),c=ground.getContext('2d');
-    const objects=[],solid=[],cx=cols/2,cy=rows/2;
+    const objects=[],cx=cols/2,cy=rows/2;
     let seed=seedStart;
     const rnd=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
     const pick=a=>a[Math.floor(rnd()*a.length)];
@@ -32,11 +143,62 @@ function createTileWorld(options){
     });
     c.imageSmoothingEnabled=false;
     c.translate(PAD*N,PAD*N);
+    // Extend the northern landmark to the map boundary. This is drawn once
+    // into the terrain, in the chapter's own masonry or cliff colours.
+    function backing(o){
+      const [dark,stone,light,trim,gold]=options.masonry;
+      const cx=Math.round(o.baseX/2),w=Math.round(o.w*.207),bottom=Math.round(o.y/2);
+      const left=cx-w;
+      const rim=atlas[options.rear];
+      if(rim){
+        // Use the same trees and rocks as the outer border, in staggered
+        // clumps. Keep their feet behind the roof and the doors clear.
+        for(const [offset,scale,y] of [[0,1.6,53],[-.51,1.12,90],[.48,1.19,80],[.06,.85,103]]){
+          const width=Math.round(w*scale),h=Math.round(width*rim.height/rim.width);
+          c.drawImage(rim,Math.round(cx+offset*w-width/2),y-h,width,h);
+        }
+      }else{
+        box(left,-2,2*w,bottom-24,dark);
+        for(let y=0;y<bottom-28;y+=11){
+          for(let x=left;x<cx+w;){
+            const width=Math.min(cx+w-x,x===left && y%2?13:26);
+            box(x+1,y,width-1,10,stone);box(x+1,y,width-1,1,light);
+            x+=width;
+          }
+        }
+        for(const side of [-1,1]){
+          const x=cx+side*(w-5);
+          box(x-6,-2,12,bottom-21,dark);box(x-4,-2,8,bottom-24,trim);
+          box(x-4,0,1,bottom-28,gold);
+          for(let y=1;y<bottom-28;y+=16){box(x-5,y,10,2,dark);box(x-4,y,8,1,light);}
+        }
+        // A shallow tiled eave ties the rear wall into the compound.
+        box(left-2,1,w*2+4,19,dark);
+        for(let x=left;x<cx+w-2;x+=5){
+          box(x,2,4,14,trim);box(x,2,1,12,light);box(x,15,4,2,stone);
+        }
+        box(left,18,w*2,1,gold);
+      }
+      if(options.arch){
+        // Recessed entry and steps behind the open arches.
+        const h=Math.round(o.h*.24);
+        box(left+8,bottom-h-10,2*w-16,h+5,dark);
+        for(let i=0;i<4;i++){
+          const y=bottom-22+i*5;
+          box(left+8,y,w*2-16,4,stone);box(left+8,y,w*2-16,1,light);
+        }
+      }
+    }
     function put(id,x,y,zoom=1,block=0,footprintRatio=1.36,anchorX=.5){
       const sprite=atlas[id],w=Math.round(sprite.width*zoom)*2,h=Math.round(sprite.height*zoom)*2;
       // Long pennants need a foot pivot separate from the sprite centre.
       const prop={id,x:x+Math.round((.5-anchorX)*w),baseX:x,y,w,h,sprite,block,footprintRatio,flip:options.flip?options.flip(id,x):id===1 && x%3!==0};
-      objects.push(prop);if(block)solid.push(prop);
+      objects.push(prop);
+      if(block){
+        const kind=options.landmark?.(prop);
+        if(kind==="north")backing(prop);
+        cover.add(prop,kind);
+      }
       // Shadows are painted on the ground and stay put when a canopy fades.
       const radius=w*.21;
       for(let k=-6;k<=6;k++){
@@ -47,13 +209,22 @@ function createTileWorld(options){
     paths?.refresh();
     const data=paint({cols,rows,TILE,PAD,N,c,cx,cy,ground,grid,atlas,rnd,pick,int,box,put});
     objects.sort((a,b)=>a.y-b.y);
-    return {data,sheet,cols,rows,grid,ground,objects,solid};
+    return {data,sheet,cols,rows,grid,ground,objects};
   }
   function terrain(s,c,img,quiet){
     if(!img || !img.complete || !img.naturalWidth){
       c.fillStyle=backdrop;c.fillRect(0,0,c.canvas.width,c.canvas.height);return;
     }
-    if(!cache || cache.sheet!==img)cache=compile(img,s);
+    if(!cache || cache.sheet!==img){
+      cache=compile(img,s);
+      // The first spawn can precede asynchronous atlas decoding.
+      if(s.player){
+        cover.pushOut(s.player,10);
+        for(const q of [...(s.enemies||[]),...(s.gems||[]),s.lotus,s.summon]){
+          if(q && cover.contains(q.x,q.y,10))paths.place(q,s.player);
+        }
+      }
+    }
     const {ground}=cache;
     c.save();c.imageSmoothingEnabled=false;
     c.drawImage(ground,-PAD*TILE-s.camera.x,-PAD*TILE-s.camera.y,ground.width*2,ground.height*2);
@@ -73,8 +244,10 @@ function createTileWorld(options){
     const {sprite,w,h,id}=obj,x=obj.x-s.camera.x,y=obj.y-s.camera.y;
     const hides=p=>p.y<obj.y && p.y>obj.y-h-8 && Math.abs(p.x-obj.x)<w*.46+15;
     c.save();c.imageSmoothingEnabled=false;
-    if(hides(s.player) || (options.coversWarning && options.coversWarning(s,obj)))c.globalAlpha=.27;
-    else if(s.enemies.some(hides)||s.gems.some(hides))c.globalAlpha=.58;
+    if(!obj.fixed){
+      if(hides(s.player) || (options.coversWarning && options.coversWarning(s,obj)))c.globalAlpha=.27;
+      else if(s.enemies.some(hides)||s.gems.some(hides))c.globalAlpha=.58;
+    }
     if(obj.flip){c.translate(x,y);c.scale(-1,1);c.drawImage(sprite,-w/2,-h,w,h);}
     else c.drawImage(sprite,x-w/2,y-h,w,h);
     if(accent)accent(s,c,obj,x,y,quiet);
@@ -86,36 +259,25 @@ function createTileWorld(options){
     }
     c.restore();
   }
-  // Compact footprints leave the main roads clear. Slide along the edges,
-  // including during dashes. Big guardians and their telegraphs keep their lanes.
-  function separate(p,s){
-    options.wall?.pushOut(p,10);
-    if(!cache||p.boss)return;
-    for(const b of cache.solid){
-      const x=p.x-b.baseX, y=(p.y-b.y+6)*b.footprintRatio, r=b.block+10;
-      if(Math.abs(x)>=r||Math.abs(y)>=r)continue;
-      const d=Math.hypot(x,y);
-      if(d>=r || (options.passable && options.passable(s,b)))continue;
-      p.x=b.baseX+(d?x/d:1)*r;p.y=b.y-6+(d?y/d:0)*r/b.footprintRatio;
-    }
-  }
+  // All actors use the same obstacle edges, including bosses.
+  function separate(p){cover.pushOut(p,10);}
   function wet(p){
     if(!cache&&options.flooded)return options.flooded(Math.floor(p.x/TILE),Math.floor(p.y/TILE));
     return !!(water && cache && water(cache.data,p.x,p.y));
   }
-  function release(){cache=null;paths?.refresh();}
+  function release(){cache=null;cover.clear();paths.refresh();}
   const art={framing,terrain,props,drawProp,separate,wet,release};
   // A solid cliff uses the same walk grid and spawn search as a river,
   // but never reports wet ground or triggers a splash.
   const blocked=options.wall ? (i,j)=>options.wall.contains((i+.5)*TILE,(j+.5)*TILE) : options.flooded;
-  const paths=blocked ? shorePaths(art,blocked) : null;
-  if(paths)art.paths=paths;
+  const paths=shorePaths(art,blocked || (()=>false),cover);
+  art.wall=cover;art.paths=paths;
   return art;
 }
 
 // One terrain plan drives the painted river and collision, even before
 // the atlas loads. Decorative shoals under props aren't landing spots.
-function shorePaths(art,flooded){
+function shorePaths(art,flooded,cover){
   "use strict";
   const {abs,floor}=Math;
   const step=20, W=2200/step,H=1800/step, size=W*H;
@@ -126,10 +288,13 @@ function shorePaths(art,flooded){
   const X=i=>(i%W+.5)*step, Y=i=>(floor(i/W)+.5)*step;
   for(let i=0;i<size;i++)land[i]=!flooded(floor(i%W/2),floor(i/W/2));
   let goal=-1,playerCell=-1,dirty=true;
-  function dry(x,y,r=9){
+  function onLand(x,y,r){
     return x>=r && y>=r && x<2200-r && y<1800-r &&
       !!(land[index(x-r,y-r)] && land[index(x+r,y-r)] &&
          land[index(x-r,y+r)] && land[index(x+r,y+r)]);
+  }
+  function dry(x,y,r=9){
+    return onLand(x,y,r) && !cover.contains(x,y,r);
   }
   function rebuild(){
     for(let i=0;i<size;i++){
@@ -171,10 +336,11 @@ function shorePaths(art,flooded){
     return result;
   }
   function clear(a,b){
+    if(cover.blocks(a,b,9))return false;
     const dx=b.x-a.x,dy=b.y-a.y,n=Math.ceil(Math.max(abs(dx),abs(dy))/8);
     for(let i=1;i<=n;i++){
       const x=a.x+dx*i/n,y=a.y+dy*i/n;
-      if(!dry(x,y)||!open[index(x,y)])return false;
+      if(!onLand(x,y,9)||!open[index(x,y)])return false;
     }
     return true;
   }
@@ -204,7 +370,8 @@ function shorePaths(art,flooded){
   // Resolve each axis independently so a diagonal dash slides along a bank.
   function slide(q,x,y){
     if(!dry(x,y)){
-      const i=nearest({x,y},land);
+      if(dirty)rebuild();
+      const i=nearest({x,y},open);
       x=X(i);y=Y(i);
     }
     const n=Math.max(1,Math.ceil(Math.max(abs(q.x-x),abs(q.y-y))/6));

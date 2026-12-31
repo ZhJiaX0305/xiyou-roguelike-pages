@@ -337,5 +337,5 @@ var WindArt=(function(){
   }
   const map=createTileWorld({sprites,paint,animate,accent,coversWarning,wall,seedStart:4018,
     backdrop:'#aa653b',bossTint:'#35132933',shadow:'#36193475'});
-  return Object.assign({guardian,wall},map);
+  return Object.assign({guardian},map);
 })();

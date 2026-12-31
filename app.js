@@ -2054,6 +2054,10 @@
     } else {
       effect.radius *= state.bossScale;
     }
+    if(kind==="charge" && state.wall){
+      const range=460*effect.duration;
+      effect.duration*=state.wall.reach(effect,effect.dx*range,effect.dy*range,effect.radius);
+    }
     if(kind==="tornado")state.wall?.pushOut(effect,effect.radius);
     state.bossEffects.push(effect);
     if (kind === "whirlpool") {
@@ -2105,7 +2109,7 @@
       }
       // A frame can straddle the end of a shortened lane. Never test the
       // distance beyond the endpoint that was shown during the warning.
-      if(fx.kind==="windBlade")activeTime=Math.min(activeTime,Math.max(0,fx.duration-fx.age));
+      if(fx.vx!=null || fx.kind==="charge")activeTime=Math.min(activeTime,Math.max(0,fx.duration-fx.age));
       fx.age += activeTime;
       if ((fx.kind === "rakeSweep" || fx.kind === "sandSweep") && !fx.hit) {
         if (insideRakeSweep(state.player, fx)) damagePlayer(fx.damage,true);
@@ -2151,18 +2155,20 @@
         }
         if (insideRakeSweep(state.player, fx)) {
           var pullX = fx.x - state.player.x, pullY = fx.y - state.player.y, pullLength = Math.hypot(pullX, pullY) || 1, pull = Math.min(pullLength, 55 * activeTime);
+          const beforeX=state.player.x,beforeY=state.player.y;
           state.player.x = clamp(state.player.x + pullX / pullLength * pull, 40, state.world.width - 40); state.player.y = clamp(state.player.y + pullY / pullLength * pull, 80, state.world.height - 40);
+          state.paths?.slide(state.player,beforeX,beforeY);
           if (fx.age >= fx.duration && !fx.hit) { damagePlayer(fx.damage,true); fx.hit = true; }
         }
       } else if (fx.kind === "roots" && !fx.hit) {
-        if (dist(state.player, fx) < fx.radius + state.player.radius) damagePlayer(fx.damage,true);
+        if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) damagePlayer(fx.damage,true);
         fx.hit = true;
         state.particles = state.particles || [];
         for (var leaf = 0; leaf < 8; leaf++) state.particles.push({x:fx.x + rand(-25,25), y:fx.y + rand(-15,15), life:.5, color:"#c6d594", r:3});
       } else if (fx.kind === "earthWave") {
         var previousX = fx.x, previousY = fx.y;
         fx.x += fx.vx * activeTime; fx.y += fx.vy * activeTime;
-        if (segmentDistance(state.player, previousX, previousY, fx.x, fx.y) < fx.radius + state.player.radius) { damagePlayer(fx.damage,true); fx.dead = true; }
+        if (segmentDistance(state.player, previousX, previousY, fx.x, fx.y) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) { damagePlayer(fx.damage,true); fx.dead = true; }
         if (fx.dead || fx.age >= fx.duration) {
           for (var spark=0;spark<14;spark++) burstPixel(fx.x,fx.y,spark%2?"#ffce76":"#8b5133",150);
         }
@@ -2172,23 +2178,23 @@
         e.y = clamp(e.y + fx.dy * 460 * activeTime, 80, state.world.height - 64);
         faceBoss(e, fx.dx, fx.dy); e.moving = true;
         e.walkDistance = (e.walkDistance || 0) + Math.hypot(e.x - startX, e.y - startY);
-        if (segmentDistance(state.player, startX, startY, e.x, e.y) < fx.radius + state.player.radius) damagePlayer(fx.damage,true);
+        if (segmentDistance(state.player, startX, startY, e.x, e.y) < fx.radius + state.player.radius && !state.wall?.blocks(e,state.player)) damagePlayer(fx.damage,true);
       } else if (fx.kind === "bolt") {
         var oldX = fx.x, oldY = fx.y;
         fx.trail = fx.trail || []; fx.trail.push({ x: oldX, y: oldY }); if (fx.trail.length > 9) fx.trail.shift();
         fx.x += fx.vx * activeTime; fx.y += fx.vy * activeTime;
-        if (segmentDistance(state.player, oldX, oldY, fx.x, fx.y) < fx.radius + state.player.radius) {
+        if (segmentDistance(state.player, oldX, oldY, fx.x, fx.y) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) {
           var hpBefore = state.player.hp; damagePlayer(fx.damage,true);
           triggerWaterBurst(fx.x, fx.y, .65, state.player.hp < hpBefore); fx.dead = true;
         }
       } else if (fx.kind === "slam" && !fx.hit) {
         triggerSlamImpact(fx.x, fx.y, fx.radius);
-        if (dist(state.player, fx) < fx.radius + state.player.radius) damagePlayer(fx.damage,true);
+        if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) damagePlayer(fx.damage,true);
         fx.hit = true;
       } else if (fx.kind === "whirlpool") {
         if (!fx.waterStarted) { triggerWaterBurst(fx.x, fx.y, 1, true); fx.waterStarted = true; }
         fx.tick -= activeTime;
-        if (fx.tick <= 0) { if (dist(state.player, fx) < fx.radius + state.player.radius) damagePlayer(fx.damage,true); fx.tick = .65; }
+        if (fx.tick <= 0) { if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) damagePlayer(fx.damage,true); fx.tick = .65; }
       }
       if (fx.age >= fx.duration) {
         if (fx.kind === "tornado") windBurst(fx.x,fx.y,12);
@@ -2201,6 +2207,7 @@
     state.bossEffects = effects.filter(function (fx) { return !fx.dead; }).concat(spawned);
   }
   function insideRakeSweep(point, fx) {
+    if(state?.wall?.blocks(fx,point))return false;
     var difference = Math.atan2(Math.sin(Math.atan2(point.y - fx.y, point.x - fx.x) - fx.angle), Math.cos(Math.atan2(point.y - fx.y, point.x - fx.x) - fx.angle));
     var distance = dist(point, fx);
     return distance <= point.radius || (distance < fx.radius + point.radius && Math.abs(difference) < fx.arc / 2 + Math.asin(Math.min(1, point.radius / distance)));

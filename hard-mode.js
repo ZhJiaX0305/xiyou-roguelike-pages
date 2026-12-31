@@ -173,6 +173,9 @@ window.HardMode = (function(){
           if(fraction<1){f.life=(i-1+fraction)*dt;break;}
           prev=q;
         }
+      }else if(s.wall && kind==="rake"){
+        f.life=s.wall.length(f,f.a,265*f.life,f.r)/265;
+        if(!f.life)return;
       }else if(s.wall && kind==="line"){
         f.start=f.to ? 0 : -s.wall.length(f,f.a+Math.PI,1300,f.r);
         f.end=s.wall.length(f,f.a,f.to?dist(f,f.to):1300,f.r);
@@ -308,7 +311,9 @@ window.HardMode = (function(){
       }
       if(id===18){
         if(u.step<3 && u.age>=u.step*1.72){
-          const a=angle(boss,p),to=home(pt(boss,a,Math.min(440,dist(boss,p)+125)));
+          const q=home(pt(boss,angle(boss,p),Math.min(440,dist(boss,p)+125)));
+          const a=angle(boss,q),range=dist(boss,q);
+          const to=s.wall ? pt(boss,a,s.wall.length(boss,a,range,48*s.bossScale)) : q;
           u.origin=pt(boss);u.to=to;u.start=u.age;u.step++;
           api.face(boss,to.x-boss.x,to.y-boss.y);
           line(boss,a,1.08,48,{to,life:1.33,fire:true,period:.7});
@@ -351,7 +356,7 @@ window.HardMode = (function(){
       f.age+=dt;
       if(f.pull&&f.age<0&&!s.dash){
         const d=dist(p,f);
-        if(d<f.pull){
+        if(d<f.pull&&!s.wall?.blocks(f,p)){
           const q=pt(p,angle(p,f),Math.min(d,dt*(id===6?61:45)));
           s.paths?.slide(q,p.x,p.y);
           p.x=q.x;p.y=q.y;
@@ -373,7 +378,7 @@ window.HardMode = (function(){
         mark("haven",p,1.8,250,18,{life:5,period:1,weather:true,cage:true,ink:"#86ffed"});
         cageAt=s.time+24;
       }
-      if(pulse && boss && s.time-s.formation.start>=nextPulse && !run.special &&
+      if(pulse && boss && !s.wall?.blocks(boss,p) && s.time-s.formation.start>=nextPulse && !run.special &&
          !s.doomSeal && !s.eliteCall?.gate && !s.volume?.stunned?.() && s.time<nextSpecial-2){
         nextPulse=s.time-s.formation.start+pulse;
         if(id===7){
@@ -420,7 +425,7 @@ window.HardMode = (function(){
         const call=s.eliteCall;
         // Later chapters leave longer pauses between casts. Mark a second
         // position during the pursuit, away from mandatory shelter windows.
-        if(id>=7 && run.phase && s.time<nextSpecial-2.8 && s.time-s.formation.start>=nextEcho && !run.special &&
+        if(id>=7 && run.phase && s.time<nextSpecial-2.8 && s.time-s.formation.start>=nextEcho && !run.special && !s.wall?.blocks(boss,p) &&
            !s.doomSeal && !call?.gate && !boss.cast && !boss.twin?.cast && !s.volume?.stunned?.()){
           circle(p,1.25,86,{ink:"#ff5873",damage:28,echo:true,life:.16});
           mark("annulus",p,2.43,220,32,{inside:86,ink:"#ff7845",life:.22});

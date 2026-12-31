@@ -68,6 +68,7 @@ var FifthVolume=(function(){
       const a=f.angle=Math.atan2(p.y-boss.y,p.x-boss.x);
       if(kind==="goldHook"){
         f.reach=dist(boss,p)+112;f.radius=(hard?44:37)*s.bossScale;
+        if(s.wall)f.reach=s.wall.length(f.origin,a,f.reach,f.radius);
         f.travel=Math.max(.49,f.reach/650);f.end=delay+2*f.travel+.24;
         f.head=point(boss);f.returnHit={};
       }else if(kind==="wellLock"){
@@ -82,23 +83,41 @@ var FifthVolume=(function(){
         const center=alt?p.y:p.x;
         for(let j=0;j<(hard?3:2);j++){
           const lines=[];
-          for(let i=-4;i<=4;i++)lines.push(center+(i*2+j%2)*91);
+          for(let i=-4;i<=4;i++){
+            const n=center+(i*2+j%2)*91;
+            const q=alt?{x:p.x,y:n}:{x:n,y:p.y};
+            const axis=alt?p.x:p.y;
+            const span=s.wall?.span(q,alt?0:Math.PI/2,world.width,f.width);
+            lines.push({n,lo:span?axis-span.back:0,hi:span?axis+span.front:world.width});
+          }
           f.marks.push({at:delay+j*1.04,lines});
         }
         f.end=f.marks.at(-1).at+.37;
       }else if(kind==="shelter"){
         f.dir=dx;f.rock={x:p.x+dx*61,y:p.y+dy*62};
         f.cover={x:f.rock.x+dx*69,y:f.rock.y,halfWidth:69/s.bossScale,halfHeight:51/s.bossScale};
+        s.paths?.objective(f.cover,p);
+        f.rock={x:f.cover.x-dx*69,y:f.cover.y};
       }else if(kind==="fanLeaf"){
         f.radius=36*s.bossScale;f.dir=dy;
         f.start=p.y-dy*152;f.y=f.start;
-        for(let i=-4;i<=4;i++)f.marks.push({x:p.x+i*154});
         f.end=delay+1.92;
+        const len=(f.end-delay)*336;
+        for(let i=-4;i<=4;i++){
+          const x=p.x+i*154;
+          const reach=s.wall?.length({x,y:f.start},dy*Math.PI/2,len,f.radius)??len;
+          if(reach>0)f.marks.push({x,reach});
+        }
       }else if(kind==="cudgel"){
         f.radius=90*s.bossScale;f.shardRadius=25*s.bossScale;f.end=delay+1.28;
-        for(let i=0;i<8;i++)f.marks.push({angle:a+tau*i/8,...point(p)});
+        const len=55+(f.end-delay)*242;
+        for(let i=0;i<8;i++){
+          const angle=a+tau*i/8,reach=s.wall?.length(f.target,angle,len,f.shardRadius)??len;
+          if(reach>55)f.marks.push({angle,reach,...point(p)});
+        }
       }else{
         f.fan={x:p.x+dx*132,y:p.y+dy*(alt?73:32)};
+        s.paths?.objective(f.fan,p);
         f.radius=45/s.bossScale;
       }
       boss.moving=false;face(boss,p.x-boss.x,p.y-boss.y);
@@ -115,7 +134,7 @@ var FifthVolume=(function(){
     function updatePools(dt){
       for(const q of pools){
         q.left-=dt;q.next-=dt;
-        if(q.left>0&&q.next<=0&&dist(q,p)<=q.radius){
+        if(q.left>0&&q.next<=0&&dist(q,p)<=q.radius && !s.wall?.blocks(q,p)){
           hurt(8,true);q.next=.92;
         }
       }
@@ -130,7 +149,7 @@ var FifthVolume=(function(){
           if(t<0||t>2*f.travel)break;
           const u=t/f.travel;
           f.head=polar(f.origin,f.angle,f.reach*(1-Math.abs(1-u)));
-          if(dist(f.head,p)<=f.radius)hit(u>1?f.returnHit:f,true);
+          if(f.reach>0 && dist(f.head,p)<=f.radius && !s.wall?.blocks(f.head,p))hit(u>1?f.returnHit:f,true);
           break;
         }
         case "wellLock":
@@ -142,7 +161,7 @@ var FifthVolume=(function(){
             }
           }
           if(t>=0&&!f.fired){
-            hit(f,dist(p,f.target)<=f.radius);
+            hit(f,dist(p,f.target)<=f.radius && !s.wall?.blocks(f.target,p));
             particles(f.target,"#90f4ff");
             if(f.aligned)interrupt("泉锁已破");
           }
@@ -151,14 +170,15 @@ var FifthVolume=(function(){
           if(f.marks.length<f.count&&f.age>=.81*f.marks.length)
             f.marks.push({...point(p),at:f.age+f.delay});
           for(const q of f.marks)if(!q.fired&&f.age>=q.at){
-            hit(q,dist(p,q)<=f.radius);
+            hit(q,dist(p,q)<=f.radius && !s.wall?.blocks(q,p));
             pools.push({...point(q),radius:f.radius,left:3.65,next:.8});
             particles(q,"#abfc68",7);
           }
           break;
         case "chord":
           for(const m of f.marks)if(!m.fired&&f.age>=m.at){
-            hit(m,m.lines.some(n=>Math.abs((f.horizontal?p.y:p.x)-n)<=f.width));
+            const along=f.horizontal?p.x:p.y,side=f.horizontal?p.y:p.x;
+            hit(m,m.lines.some(({n,lo,hi})=>Math.abs(side-n)<=f.width && along>=lo && along<=hi));
             chime([523,659,784],.22);
           }
           break;
@@ -171,16 +191,18 @@ var FifthVolume=(function(){
         case "fanLeaf":
           if(t>=0){
             f.y=f.start+f.dir*t*336;
-            if(!f.fired&&f.marks.some(m=>Math.hypot(p.x-m.x,p.y-f.y)<=f.radius))hit(f,true);
+            if(!f.fired&&f.marks.some(m=>t*336<=m.reach && Math.hypot(p.x-m.x,p.y-f.y)<=f.radius &&
+              !s.wall?.blocks({x:m.x,y:f.y},p)))hit(f,true);
           }
           break;
         case "cudgel":
           if(t>=0){
             if(!f.fired)particles(f.target,"#ffac43",20);
-            hit(f,dist(f.target,p)<=f.radius);
+            hit(f,dist(f.target,p)<=f.radius && !s.wall?.blocks(f.target,p));
             for(const m of f.marks){
+              if(55+t*242>m.reach)continue;
               Object.assign(m,polar(f.target,m.angle,55+t*242));
-              if(dist(m,p)<=f.shardRadius)hit(m,true,14);
+              if(dist(m,p)<=f.shardRadius && !s.wall?.blocks(m,p))hit(m,true,14);
             }
           }
           break;
@@ -205,7 +227,7 @@ var FifthVolume=(function(){
       stun=Math.max(0,stun-dt);updatePools(dt);
       if(s.eliteCall && s.eliteCall.gate)return;
       if(fx)tick(dt);
-      else if(!stun&&(boss.skillTimer-=dt)<=0 && !s.doomSeal){cast();tick(0);}
+      else if(!stun&&(boss.skillTimer-=dt)<=0 && !s.doomSeal && !s.wall?.blocks(boss,p)){cast();tick(0);}
     }
     function label(){
       if(stun>0)return "破招 · 停手 "+stun.toFixed(1);
@@ -289,20 +311,23 @@ var FifthVolume=(function(){
         ctx.save();ctx.translate(camera.x,camera.y);
         if(f.horizontal)ctx.transform(0,1,1,0,0,0);
         const h=f.horizontal?canvas.width:canvas.height;
-        for(const n of m.lines){
+        const offset=f.horizontal?camera.x:camera.y;
+        for(const {n,lo,hi} of m.lines){
           const x=n-(f.horizontal?camera.y:camera.x),w=f.width;
           if(x< -w||x>(f.horizontal?canvas.height:canvas.width)+w)continue;
-          const start={x,y:-2},age=f.age-m.at;
-          cue.lane(start,Math.PI/2,h+4,w,age,delay,false);
+          const top=Math.max(-2,lo-offset),bottom=Math.min(h+2,hi-offset);
+          if(top>=bottom)continue;
+          const start={x,y:top},age=f.age-m.at;
+          cue.lane(start,Math.PI/2,bottom-top,w,age,delay,false);
           // Two taut strings snap across the full lane at the same instant.
           if(age<0){
             for(const side of [-1,1]){
               const u=x+side*w*.38;
-              path([u,0,u,h],"#59213d",5);
-              path([u,0,u,h],"#ffd7b7",2);
-              for(let y=60;y<h;y+=142)spark(u,y,4,"#fff2a0");
+              path([u,top,u,bottom],"#59213d",5);
+              path([u,top,u,bottom],"#ffd7b7",2);
+              for(let y=top+60;y<bottom;y+=142)spark(u,y,4,"#fff2a0");
             }
-          }else BossPixels.seam(ctx,start,Math.PI/2,h+4,w,age,"string",quiet);
+          }else BossPixels.seam(ctx,start,Math.PI/2,bottom-top,w,age,"string",quiet);
         }
         ctx.restore();
       }
@@ -336,9 +361,10 @@ var FifthVolume=(function(){
     }
     function leaves(f,t){
       for(const m of f.marks){
+        if(t*336>m.reach)continue;
         const x=m.x,y=f.y;
         if(t<0){
-          cue.flight({x,y},f.dir*Math.PI/2,(f.end-f.delay)*336,f.radius,1+t/f.delay);
+          cue.flight({x,y},f.dir*Math.PI/2,m.reach,f.radius,1+t/f.delay);
         }else{
           for(let j=-1;j<=1;j++)path([x+14*j,y-15*f.dir,x+11*j,y-85*f.dir],"#d0ff9599",4);
         }
@@ -350,7 +376,7 @@ var FifthVolume=(function(){
       const q=f.target;
       if(t<0){
         for(const m of f.marks)
-          cue.flight(polar(q,m.angle,55),m.angle,(f.end-f.delay)*242,f.shardRadius,1+t/f.delay);
+          cue.flight(polar(q,m.angle,55),m.angle,m.reach-55,f.shardRadius,1+t/f.delay);
       }else{
         if(t<.4){
           ctx.save();ctx.globalAlpha*=clamp((.4-t)*5,0,1);
@@ -363,6 +389,7 @@ var FifthVolume=(function(){
           ctx.restore();
         }
         for(const m of f.marks){
+          if(55+t*242>m.reach)continue;
           ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.angle);
           path([-6,-18,-63,0,-6,18],"#f35a28a1");path([-6,-11,-45,0,-6,11],"#ffc532");
           BossPixels.draw(ctx,"rock",0,0,43);

@@ -57,7 +57,7 @@ var ThirdVolume = (function () {
           f.decoy=alternate?{x:p.x+dx*104,y:p.y}:{x:p.x,y:p.y+dy*118};
           s.paths?.objective(f.safe,p);
           s.paths?.objective(f.decoy,p,f.safe);
-        }
+        }else s.paths?.objective(f.safe,p);
       }else if(kind==="claw"){
         f.radius=57*s.bossScale;f.count=hard?4:3;
         f.end=delay+(f.count-1)*.72+.42;
@@ -66,12 +66,15 @@ var ThirdVolume = (function () {
         f.width=31*s.bossScale;
         f.angles=[f.angle];
         if(hard)f.angles.push(f.angle-.84,f.angle+.84);
+        const len=Math.hypot(world.width,world.height);
+        f.rays=f.angles.map(a=>({a,reach:s.wall ? s.wall.length(boss,a,len,f.width) : len}));
       }else if(kind==="tide"){
         f.gap=p.x+dx*(hard?112:94);f.radius=(hard?53:66)/s.bossScale;
         if(s.paths)f.gap=s.paths.opening(f.gap,p);
         f.dir=p.y<world.height/2?-1:1;
         f.start=p.y-f.dir*174;f.y=f.start;
         f.end=delay+1.94;
+        f.front=s.wall?.front(f.start,f.dir,304*(f.end-delay),world.width);
       }else{
         f.radius=(hard?105:90)*s.bossScale;
       }
@@ -97,24 +100,26 @@ var ThirdVolume = (function () {
         if(f.marks.length<f.count && f.age>=.72*f.marks.length){
           f.marks.push({...point(p),time:f.age+f.delay});
         }
-        for(const mark of f.marks)if(f.age>=mark.time)strike(mark,distance(p,mark)<=f.radius);
+        for(const mark of f.marks)if(f.age>=mark.time)strike(mark,distance(p,mark)<=f.radius && !s.wall?.blocks(mark,p));
       }else if(f.kind==="tide"){
         f.y=f.start+Math.max(0,t)*f.dir*304;
-        if(t>=0&&Math.abs(p.y-f.y)<=26&&Math.abs(p.x-f.gap)>f.radius)strike(f,true);
+        if(t>=0&&Math.abs(p.y-f.y)<=26&&Math.abs(p.x-f.gap)>f.radius && (!f.front||f.front.covers(p)))strike(f,true);
       }else if(f.kind==="eddy"){
         const d=distance(f.target,p);
-        if(t<0&&!s.dash&&d>0&&d<226){
+        if(t<0&&!s.dash&&d>0&&d<226&&!s.wall?.blocks(f.target,p)){
           const pull=Math.min(1,dt*38/d);
           const x=p.x,y=p.y;
           p.x+=(f.target.x-p.x)*pull;p.y+=(f.target.y-p.y)*pull;
           s.paths?.slide(p,x,y);
         }
-        if(t>=0)strike(f,d<=f.radius);
+        if(t>=0)strike(f,d<=f.radius && !s.wall?.blocks(f.target,p));
       }else if(t>=0){
         if(f.kind==="lance"){
           const dx=p.x-boss.x,dy=p.y-boss.y;
-          strike(f,f.angles.some(a=>dx*Math.cos(a)+dy*Math.sin(a)>=0 &&
-            Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<=f.width));
+          strike(f,!s.wall?.blocks(boss,p) && f.rays.some(({a,reach})=>{
+            const along=dx*Math.cos(a)+dy*Math.sin(a);
+            return along>=0 && along<=reach && Math.abs(dy*Math.cos(a)-dx*Math.sin(a))<=f.width;
+          }));
         }else strike(f,!f.shield&&distance(p,f.safe)>f.radius);
       }
       if(f.age>=f.end){
@@ -127,7 +132,7 @@ var ThirdVolume = (function () {
       if(!boss||boss.dead||s.bossDefeated)return;
       if(s.fury?.active || s.eliteCall?.gate)return;
       if(fx)tick(dt);
-      else if((boss.skillTimer-=dt)<=0 && !s.doomSeal){cast();tick(0);}
+      else if((boss.skillTimer-=dt)<=0 && !s.doomSeal && !s.wall?.blocks(boss,p)){cast();tick(0);}
     }
     function label(){
       if(!fx)return boss&&boss.hp<=boss.maxHp/2?"狂暴":"";
@@ -194,8 +199,7 @@ var ThirdVolume = (function () {
       }
     }
     function spears(f,t){
-      const reach=Math.hypot(world.width,world.height);
-      for(const a of f.angles){
+      for(const {a,reach} of f.rays){
         cue.lane(boss,a,reach,f.width,t,f.delay,false);
         BossPixels.seam(ctx,boss,a,reach,f.width,t,"fire",quiet);
       }
@@ -263,7 +267,7 @@ var ThirdVolume = (function () {
         case "mirror":case "lotusFire":sanctuary(fx,t,progress);break;
         case "claw":claws(fx);break;
         case "lance":spears(fx,t);break;
-        case "tide":wave(fx,t);break;
+        case "tide":fx.front?.clip(ctx);wave(fx,t);break;
         case "eddy":whirlpool(fx,t);break;
       }
       ctx.restore();
