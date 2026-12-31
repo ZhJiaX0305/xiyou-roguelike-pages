@@ -2443,10 +2443,10 @@
       areaStrikeAt(e.x,e.y,52,p.damage * totalBonus(p,"blast",70) / 100);
     }
   }
-  function triggerBlastBurst(x, y, radius) {
+  function triggerBlastBurst(x, y, radius, redLotus = false) {
     globalThis.TangAudio?.play("blast");
     state.blastBursts = state.blastBursts || [];
-    var burst = { x: x, y: y, radius: radius, age: 0, duration: .65, sparks: [] };
+    var burst = { x: x, y: y, radius: radius, age: 0, duration: .65, redLotus, sparks: [] };
     for (var i = 0; i < 18; i++) {
       var angle = i * Math.PI * 2 / 18, speed = 60 + Math.random() * 65;
       burst.sparks.push({ vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed, size: i % 3 ? 3 : 5 });
@@ -2895,7 +2895,8 @@
         globalThis.TangAudio?.play("seal");
         areaStrikeAt(fx.x, fx.y, fx.radius, fx.damage);
         if (linked(state.player,bonds[2])) {
-          triggerBlastBurst(fx.x,fx.y,105);
+          fx.redLotus = true;
+          triggerBlastBurst(fx.x,fx.y,105,true);
           areaStrikeAt(fx.x,fx.y,105,state.player.damage*2);
         }
       }
@@ -3146,6 +3147,7 @@
   }
   function drawSutraSeals(ground) {
     (state.sutraSeals || []).forEach(function (fx) {
+      if (fx.redLotus) return; // The bloom takes over once the seal lands.
       var falling = fx.age < fx.impactAt, descent = Math.min(1, fx.age / fx.impactAt);
       var after = Math.max(0, fx.age - fx.impactAt), fade = falling ? 1 : Math.min(1, (fx.duration - fx.age) / .35);
       ctx.save(); ctx.translate(Math.round(screenX(fx.x)), Math.round(screenY(fx.y)));
@@ -3182,8 +3184,65 @@
       ctx.restore();
     });
   }
+  function drawRedLotus(fx, ground) {
+    const t = fx.age, r = fx.radius, fade = Math.min(1, (fx.duration-t)/.27);
+    const open = quietMotion ? 1 : 1 - Math.pow(1-Math.min(1,t/.16),3);
+    const beat = quietMotion ? 0 : Math.floor(t*16);
+    ctx.save();
+    ctx.translate(Math.round(screenX(fx.x)), Math.round(screenY(fx.y)));
+    if (ground) {
+      // Mark the full hit on contact. The inner row opens between the tips.
+      for (let row=0; row<2; row++) {
+        const reach = row ? r*(.29+.39*open) : r;
+        ctx.globalAlpha = fade*(row ? .8 : .54);
+        for (let i=0; i<8; i++) {
+          ctx.save(); ctx.rotate((i+row*.5)*Math.PI/4);
+          BossPixels.draw(ctx,"petal",0,-reach/2,reach);
+          ctx.restore();
+        }
+      }
+    } else {
+      if (!quietMotion) {
+        // The flash is confined to the first few frames of the hit.
+        if (t < .14) {
+          const u = t/.14;
+          ctx.globalAlpha = 1-u;
+          for (let i=0; i<12; i++) {
+            const a = (i+.5)*Math.PI/6;
+            for (let j=0; j<4; j++) {
+              const d = 18+53*u+j*6;
+              ctx.fillStyle = j<2 ? "#fffbd3" : "#ffbf32";
+              ctx.fillRect(3*Math.round(Math.cos(a)*d/3)-3,3*Math.round(Math.sin(a)*d/3)-3,7-j,7-j);
+            }
+          }
+        }
+        // Break the rim into separate tongues, leaving the target visible.
+        const flame = Math.sin(Math.PI*Math.min(1,(t+.095)/.57));
+        for (let i=0; i<8; i++) {
+          const a = i*Math.PI/4, d = r*(.83+.12*open);
+          const h = Math.round(flame*((i%2 ? 45 : 32)+6*Math.sin(beat*2+i)));
+          ctx.globalAlpha = .94*fade;
+          BossPixels.draw(ctx,"fire",Math.cos(a)*d,Math.sin(a)*d-h*.44,h,!!((i+beat)%2));
+        }
+        fx.sparks.forEach((spark,i)=>{
+          const x = Math.round(spark.vx*(.4+t)*.95/3)*3;
+          const y = Math.round((spark.vy*(.34+t*.46)-t*(65+i%5*24))/3)*3;
+          ctx.globalAlpha = fade;
+          ctx.fillStyle = i%2 ? "#db192e" : "#ff6726";
+          ctx.fillRect(x-2,y,5,9);
+          ctx.fillStyle = i%3 ? "#ffcd4f" : "#fff6b7";
+          ctx.fillRect(x-2,y-2,5,5);
+        });
+      }
+      ctx.globalAlpha = fade;
+      const height = quietMotion ? 46 : Math.round((28+29*open)*(1-.36*(1-fade)));
+      BossPixels.draw(ctx,"redLotus",0,Math.round(29-height*.32),height);
+    }
+    ctx.restore();
+  }
   function drawBlastBursts(ground) {
     (state.blastBursts || []).forEach(function (fx) {
+      if (fx.redLotus) return drawRedLotus(fx,ground);
       var t = fx.age, progress = t / fx.duration, fade = 1 - progress;
       ctx.save(); ctx.translate(Math.round(screenX(fx.x)), Math.round(screenY(fx.y)));
       if (ground) {
