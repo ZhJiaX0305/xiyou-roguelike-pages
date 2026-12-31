@@ -419,38 +419,64 @@ var EnemyArt = (function () {
     }
     c.restore();
   }
+  // Fixed, separated pixels stay on the locked bearing as the player dodges.
+  // Only their colour advances. Snap after projection so diagonals stay sharp.
+  function aimMark(c,x,y,lit,flare){
+    // Stepped lozenges echo the gold inlays on the skill seals.
+    const edge=flare?7:5;
+    for(let i=1-edge;i<edge;i+=2){
+      const w=edge-Math.abs(i);
+      c.fillStyle="#50152b";c.fillRect(x-w-1,y+i-1,w*2+2,2);
+      if(w>1){
+        c.fillStyle=lit?"#ffb132":"#ff7148";c.fillRect(x-w+1,y+i-1,w*2-2,2);
+      }
+    }
+    c.fillStyle=lit?"#fff3a2":"#ffbe88";
+    c.fillRect(x-1,y-3,2,2);
+    if(flare){
+      c.fillRect(x-2,y-3,4,6);c.fillRect(x-3,y-2,6,4);
+    }else{
+      c.fillStyle=lit?"#fff5aa":"#c43124";c.fillRect(x-2,y-1,4,2);
+    }
+  }
+  function aimFeather(c,x,y,dx,dy,lit){
+    // One notched arrowhead stays at the far end, even before the first mark lights.
+    for(const outline of [true,false]){
+      for(let i=-3;i<=3;i++){
+        const back=6-3.5*Math.abs(i);
+        for(let j=0;j<=(Math.abs(i)<2?1:0);j++){
+          const u=back-j*3;
+          const px=x+Math.round(dx*u-dy*i*2.5),py=y+Math.round(dy*u+dx*i*2.5);
+          if(outline){
+            c.fillStyle="#491428";c.fillRect(px-4,py-4,8,8);
+          }else{
+            c.fillStyle=lit?(j?"#ffac33":"#fff7c3"):(j?"#e63429":"#ffae64");
+            c.fillRect(px-2,py-2,4,4);
+          }
+        }
+      }
+    }
+  }
   function warnings(s,c,quiet) {
     if(s.eliteCall && s.eliteCall.gate)gateSeal(s,c,s.eliteCall.gate,quiet);
     for(const e of s.enemies){
       if(e.eliteMove && !e.dead)eliteGround(s,c,e,quiet);
       const a=e.aim || e.firedPath;
       if(!a || e.dead)continue;
-      const len=a.range+55, fill=e.aim ? len*a.progress : len;
+      const x=a.x-s.camera.x,y=a.y-s.camera.y-28;
+      const len=a.range+55,steps=Math.max(2,Math.round(len/22));
+      const progress=e.aim?a.progress:1;
+      c.save();
+      if(!e.aim)c.globalAlpha*=Math.min(1,Math.max(0,(e.release-.16)/.06));
       for(const offset of a.offsets || [0]){
-        // Project on the same axis and at the same height as the missile.
-        c.save();c.translate(a.x-s.camera.x,a.y-s.camera.y-28);c.rotate(a.angle+offset);
-        if(!e.aim)c.globalAlpha=Math.min(1,Math.max(0,(e.release-.16)/.06));
-        // A string of coals shows the locked axis. A gold spark runs along it.
-        c.fillStyle="#4e1526";c.fillRect(0,-2,len,4);
-        c.fillStyle="#f06449";c.fillRect(0,-1,len,2);
-        for(let x=14;x<len-8;x+=18){
-          c.fillStyle="#722336";c.fillRect(x-3,-3,6,6);
-          c.fillStyle=x<fill?"#ffc457":"#ff8b62";c.fillRect(x-2,-2,4,4);
+        const dx=Math.cos(a.angle+offset),dy=Math.sin(a.angle+offset);
+        for(let i=1;i<steps;i++){
+          const d=len*i/steps,age=progress*steps-i;
+          aimMark(c,Math.round(x+dx*d),Math.round(y+dy*d),age>=0,!quiet && age>=0 && age<1);
         }
-        c.fillStyle="#d8401e";c.fillRect(0,-2,fill,4);
-        c.fillStyle="#fff195";c.fillRect(0,-1,fill,2);
-        for(let i=-2;i<=2;i++){
-          const x=len+3-Math.abs(i)*3;
-          c.fillStyle="#511328";c.fillRect(x-5,i*3-2,10,5);
-          c.fillStyle=e.aim?"#ff9763":"#ffcc54";c.fillRect(x-3,i*3-2,6,4);
-        }
-        if(e.aim && fill>5){
-          c.fillStyle="#8a1932";c.fillRect(fill-5,-5,10,10);
-          c.fillStyle="#ff941e";c.fillRect(fill-4,-4,8,8);
-          c.fillStyle="#fff9bd";c.fillRect(fill-1,-7,3,14);c.fillRect(fill-7,-1,14,3);
-        }
-        c.restore();
+        aimFeather(c,Math.round(x+dx*len),Math.round(y+dy*len),dx,dy,progress>=1-.5/steps);
       }
+      c.restore();
     }
   }
   // Pixel masks face right. Two chapter tones, a dark facet, gold and ivory
