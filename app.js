@@ -343,7 +343,7 @@
       fan: "每枚佛珠额外弹射 " + Math.round(m) + " 次；每次弹射伤害衰减至上一次的 80%，弹射范围 180。",
       speed: "佛珠飞行速度提高 " + percentChange(1.35, m) + "%。",
       heavy: "攻击力 +" + Math.round(18 * m) + "；普通攻击间隔增加 8%。",
-      focus: "连续命中同一敌人，每层额外增伤 +" + Math.round(10 * m) + "%，最多 5 层，换目标清空。",
+      focus: "佛珠连续直击同一敌人，每层增伤 +" + Math.round(10 * m) + "%，最多 5 层。换目标清空，弹射不影响层数。",
       merit: "击杀功德倍率 +" + Math.round(20 * m) + "%。",
       guard: "最大气血 +" + Math.round(35 * m) + "，每次受伤减少 " + Math.round(2 * m) + " 点（至少受伤 1 点）。",
       reach: "普通攻击锁敌范围 +" + Math.round(55 * m) + "。", vitality: "最大气血 +" + Math.round(28 * m) + "。", recovery: "持续回血，每 20 秒共恢复 " + Math.round(11 * m) + " 点气血。", blood: "每次击杀恢复相当于攻击力 " + Math.round(2.5 * m) + "% 的气血。",
@@ -2356,10 +2356,15 @@
         if (hit.dead) return;
         b.hitEnemies.push(hit);
         if (hit.twin) b.hitEnemies.push(hit.twin);
-        var p = state.player;
-        if (p.focusTarget === hit || (hit.twin && p.focusTarget === hit.twin)) p.focusStacks = Math.min(5, p.focusStacks + 1);
-        else { p.focusTarget = hit; p.focusStacks = 0; }
-        var strike = trainedHit(b.damage * (1 + totalBonus(p,"focus",10) * p.focusStacks / 100), b.soul);
+        var amount = b.damage;
+        // Ricochets neither switch focus nor carry the direct target's bonus.
+        if (!b.ricocheted) {
+          var p = state.player;
+          if (p.focusTarget === hit || (hit.twin && p.focusTarget === hit.twin)) p.focusStacks = Math.min(5, p.focusStacks + 1);
+          else { p.focusTarget = hit; p.focusStacks = 0; }
+          amount *= 1 + totalBonus(p,"focus",10) * p.focusStacks / 100;
+        }
+        var strike = trainedHit(amount, b.soul);
         var damage = dealDamage(hit,strike.amount);
         if (damage > 0) globalThis.TangAudio?.play(strike.crit ? "crit" : "hit");
         hit.hit = .15; if(state.sceneArt)hit.flash=state.time; reactBossHit(hit);
@@ -2369,6 +2374,7 @@
         if (hit.hp <= 0) killEnemy(hit);
         var next = b.bounces > 0 ? selectTarget(hit,180,{exclude:b.hitEnemies}) : null;
         if (next) {
+          b.ricocheted = true;
           b.bounces -= 1; b.damage *= .8; b.target = next; b.x = hit.x; b.y = hit.y;
           var angle = Math.atan2(next.y - b.y, next.x - b.x);
           b.vx = Math.cos(angle); b.vy = Math.sin(angle); redirected = true;
