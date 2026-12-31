@@ -89,6 +89,7 @@ function createTileWorld(options){
   // Compact footprints leave the main roads clear. Slide along the edges,
   // including during dashes. Big guardians and their telegraphs keep their lanes.
   function separate(p,s){
+    options.wall?.pushOut(p,10);
     if(!cache||p.boss)return;
     for(const b of cache.solid){
       const x=p.x-b.baseX, y=(p.y-b.y+6)*b.footprintRatio, r=b.block+10;
@@ -104,7 +105,10 @@ function createTileWorld(options){
   }
   function release(){cache=null;paths?.refresh();}
   const art={framing,terrain,props,drawProp,separate,wet,release};
-  const paths=options.flooded ? shorePaths(art,options.flooded) : null;
+  // A solid cliff uses the same walk grid and spawn search as a river,
+  // but never reports wet ground or triggers a splash.
+  const blocked=options.wall ? (i,j)=>options.wall.contains((i+.5)*TILE,(j+.5)*TILE) : options.flooded;
+  const paths=blocked ? shorePaths(art,blocked) : null;
   if(paths)art.paths=paths;
   return art;
 }

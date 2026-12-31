@@ -464,11 +464,13 @@ var EnemyArt = (function () {
       const a=e.aim || e.firedPath;
       if(!a || e.dead)continue;
       const x=a.x-s.camera.x,y=a.y-s.camera.y-28;
-      const len=a.range+55,steps=Math.max(2,Math.round(len/22));
       const progress=e.aim?a.progress:1;
       c.save();
       if(!e.aim)c.globalAlpha*=Math.min(1,Math.max(0,(e.release-.16)/.06));
       for(const offset of a.offsets || [0]){
+        const len=s.wall ? s.wall.length(a,a.angle+offset,a.range+55,5) : a.range+55;
+        if(len<10)continue;
+        const steps=Math.max(2,Math.round(len/22));
         const dx=Math.cos(a.angle+offset),dy=Math.sin(a.angle+offset);
         for(let i=1;i<steps;i++){
           const d=len*i/steps,age=progress*steps-i;

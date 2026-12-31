@@ -135,7 +135,7 @@ var BossFury = (function(){
           m.fired=true;
           if(!f.released){globalThis.TangAudio?.play("sweep");f.released=true;}
           // A staggered pattern can only hurt (or be countered) once.
-          if(!f.hit && inside(m,s.player)){f.hit=true;hurt(f.spec.damage,true);}
+          if(!f.hit && inside(m,s.player) && !s.wall?.blocks(m.q,s.player)){f.hit=true;hurt(f.spec.damage,true);}
         }
         if(f.age>=f.end){
           f.owner.cast=null;run.active=null;s.hudNext=0;
@@ -155,11 +155,14 @@ var BossFury = (function(){
         s.challenge?.hazards.some(m=>m.kind==="annulus") ||
         s.bossEffects.some(m=>m.warning>0 || m.kind==="charge" || m.kind==="sleeve"))return;
       const owner=boss.twin && turn%2 ? boss.twin : boss;
+      if(s.wall?.blocks(owner,s.player))return;
       // If the next regular spell is already ready after a seal, give the
       // rage spell the same opportunity to replace the last swing pose.
       if(owner.actionRemaining>0 && !(s.hard && boss.skillTimer<=0))return;
       turn++;
       const spell=run.active=build(owner,s.player,s.bossScale);
+      // Keep the entire wind eye (including its safe centre) on open ground.
+      if(s.wall)for(const m of spell.marks)s.wall.pushOut(m.q,m.r);
       const {name,delay}=spell.spec;
       face(owner,s.player.x-owner.x,s.player.y-owner.y);
       owner.cast={kind:"fury",name,duration:delay,remaining:delay};

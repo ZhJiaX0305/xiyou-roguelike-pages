@@ -94,7 +94,7 @@ window.HardMode = (function(){
     }
     function eliteTick(e,dt){
       if(has("rebirth"))e.hp=Math.min(e.maxHp,e.hp+dt*e.maxHp*.02);
-      if(e.nextBolt<=s.time && dist(e,p)<420 && !run.special){
+      if(e.nextBolt<=s.time && dist(e,p)<420 && !run.special && !s.wall?.blocks(e,p)){
         circle(p,1.4,61,{ink:"#b691ff",weather:true,damage:22,bolt:true});
         e.nextBolt=s.time+6;
       }
@@ -160,6 +160,23 @@ window.HardMode = (function(){
         if(kind==="ring")f.halfWidth=20*s.bossScale;
         else if(kind==="haven")f.r/=s.bossScale;
         else f.r*=s.bossScale;
+      }
+      if(s.wall && f.wind){
+        // Cut the curved gust at its first collision before drawing the
+        // warning. Both the preview and the live gust use this lifetime.
+        let prev=position(f,0);
+        if(s.wall.contains(prev.x,prev.y,f.r) || s.wall.blocks(boss,prev))return;
+        const dt=f.life/48;
+        for(let i=1;i<=48;i++){
+          const q=position(f,i*dt);
+          const fraction=s.wall.reach(prev,q.x-prev.x,q.y-prev.y,f.r);
+          if(fraction<1){f.life=(i-1+fraction)*dt;break;}
+          prev=q;
+        }
+      }else if(s.wall && kind==="line"){
+        f.start=f.to ? 0 : -s.wall.length(f,f.a+Math.PI,1300,f.r);
+        f.end=s.wall.length(f,f.a,f.to?dist(f,f.to):1300,f.r);
+        if(f.end<=f.start)return;
       }
       run.hazards.push(f);
       return f;
@@ -325,7 +342,7 @@ window.HardMode = (function(){
       if(f.kind==="ring")return Math.abs(d-radius(f))-f.halfWidth;
       if(f.kind==="line"){
         const u=Math.cos(f.a),v=Math.sin(f.a);
-        const t=clamp((q.x-o.x)*u+(q.y-o.y)*v,f.to?0:-1300,f.to?dist(o,f.to):1300);
+        const t=clamp((q.x-o.x)*u+(q.y-o.y)*v,f.start??(f.to?0:-1300),f.end??(f.to?dist(o,f.to):1300));
         return Math.hypot(q.x-o.x-t*u,q.y-o.y-t*v)-f.r;
       }
       return d-f.r;
@@ -340,7 +357,8 @@ window.HardMode = (function(){
           p.x=q.x;p.y=q.y;
         }
       }
-      if(f.age>=0 && f.age<f.life && f.age>=(f.next||0) && margin(f,p)<=0){
+      if(f.age>=0 && f.age<f.life && f.age>=(f.next||0) && margin(f,p)<=0 &&
+          (!s.wall || f.weather || !s.wall.blocks(position(f),p))){
         api.hurt(f.damage,!f.weather,true);
         f.next=f.period?f.age+f.period:Infinity;
       }
@@ -373,11 +391,12 @@ window.HardMode = (function(){
       const v=run.avatar;
       if(!v)return;
       const a=angle(v,p);
-      if(v.next<=s.time && !(id===2 && run.special)){
+      if(v.next<=s.time && !(id===2 && run.special) && !s.wall?.blocks(v,p)){
         v.aim=a;v.start=s.time;v.next=s.time+(fastFollowUp ? 5 : 6);
         line(v,a,1.45,32,{ink:"#d995ff",damage:24});
       }else if(!v.start || s.time-v.start>1.85){
-        const q=home(pt(v,a,clamp(dist(v,p)-210,-75*dt,75*dt)));
+        const q=s.wall?.blocks(v,p) ? pt(v,angle(v,s.paths.toward(v,p)),75*dt) :
+          home(pt(v,a,clamp(dist(v,p)-210,-75*dt,75*dt)));
         s.paths?.slide(q,v.x,v.y);
         v.x=q.x;v.y=q.y;v.aim=a;
       }
@@ -412,7 +431,7 @@ window.HardMode = (function(){
           nextWard+=25;run.shield=0;shield(boss.maxHp*.05);
         }
         if(!run.special && !run.hazards.some(f=>f.kind==="annulus") && s.time>=nextSpecial && (id!==18 || boss.type==="牛魔王") && !s.doomSeal && !call?.gate &&
-          !boss.cast && !boss.twin?.cast && !s.volume?.stunned?.() &&
+          !boss.cast && !boss.twin?.cast && !s.volume?.stunned?.() && !s.wall?.blocks(boss,p) &&
           !s.bossEffects.some(f=>f.kind==="charge"||f.kind==="sleeve")) special();
         if(run.special)advanceSpecial(dt);
       }
@@ -491,7 +510,7 @@ window.HardMode = (function(){
       const ink=f.ink,r=run.radius(f);
       c.save();c.translate(Math.round(o.x),Math.round(o.y));
       if(f.kind==="line"){
-        const len=f.to?dist(f,f.to):1300, start=f.to?0:-1300;
+        const len=f.end??(f.to?dist(f,f.to):1300), start=f.start??(f.to?0:-1300);
         c.rotate(f.a);
         cue.lane({x:start,y:0},0,len-start,r,f.age,delay);
         if(active){

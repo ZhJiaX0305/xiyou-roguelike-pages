@@ -8,6 +8,45 @@ var WindArt=(function(){
   ];
   const SAND=0,PATH=1,PAVING=2,ROCK=3;
   const TAU=Math.PI*2;
+  // The ridge runs all the way to the north boundary. Its ledges align with
+  // 40-unit walk tiles. Use the same edges for movement, casts and projectiles.
+  const ledges=[[800,1400,280],[840,1360,320],[920,1280,360],[960,1240,400]];
+  function contains(x,y,r=0){
+    return ledges.some(([left,right,foot])=>x>left-r && x<right+r && y<foot+r);
+  }
+  function pushOut(p,r){
+    for(const [left,right,foot] of ledges){
+      if(p.y>=foot+r || p.x<=left-r || p.x>=right+r)continue;
+      if(foot-p.y<=Math.min(p.x-left,right-p.x))p.y=foot+r;
+      else p.x=p.x<(left+right)/2 ? left-r : right+r;
+    }
+  }
+  // Slab intersection with the first rock face along a swept segment.
+  // A projectile parallel to, or moving away from, a face may skim it.
+  function reach(a,dx,dy,r=0){
+    let end=1;
+    for(const [left,right,foot] of ledges){
+      const l=left-r-a.x,h=right+r-a.x,b=foot+r-a.y;
+      // Only allow outward fire when the caster already overlaps the
+      // padding. A moving funnel must still stop at the next terrace.
+      if(l<0 && h>0 && b>0 &&
+          ((a.y>=foot && dy>0) || (a.x<=left && dx<0) || (a.x>=right && dx>0)))continue;
+      let enter=0,exit=end;
+      if(dx){
+        enter=Math.max(enter,(dx>0?l:h)/dx);
+        exit=Math.min(exit,(dx>0?h:l)/dx);
+      }else if(l>=0 || h<=0)continue;
+      if(dy<0)enter=Math.max(enter,b/dy);
+      else if(dy>0)exit=Math.min(exit,b/dy);
+      else if(b<=0)continue;
+      if(enter<exit)end=enter;
+    }
+    return end;
+  }
+  const wall={contains,pushOut,reach,
+    blocks(a,b,r=0){return reach(a,b.x-a.x,b.y-a.y,r)<1;},
+    length(a,angle,len,r){return len*reach(a,len*Math.cos(angle),len*Math.sin(angle),r);}
+  };
   function paint({c,cols,rows,N,PAD,grid,int,pick,rnd,box,put,atlas}){
     const mx=cols*N/2,my=rows*N/2,drifts=[];
     const stamp=(id,x,y,k=1)=>{
@@ -164,7 +203,7 @@ var WindArt=(function(){
     }
     // A broad central crossing remains free for dodging three or five blades.
     for(const prop of [
-      [0,1100,399,1.05],[1,861,342,1.24],[7,1306,352,1.15],[3,1448,354,1.05],
+      [3,1458,354,1.05],
       [4,840,432,.9],[5,1330,439,.9],
       [2,647,774,.93],[5,774,775,.92],[7,508,704,.89],
       [1,1598,748,.9],[4,1440,772,.96],[7,1718,747,.8],
@@ -174,7 +213,7 @@ var WindArt=(function(){
       [1,205,1464,1.1],[2,536,1542],[5,652,1560,.88],[7,437,1616,.81],
       [3,1058,1496],[7,1198,1498,.77],[4,1338,1638,1.06],[1,1506,1576,1.14],
       [6,1782,388,1.09],[2,1918,465,.93],[5,1858,905],[1,2012,895,1.22],
-      [3,1907,1370],[7,2032,1404,.85],[4,788,133,.92],[7,1508,134]
+      [3,1907,1370],[7,2032,1404,.85],[4,726,133,.92],[7,1508,134]
     ])stand(...prop);
     // Layered sandstone cliffs continue into the camera overscan.
     for(const edge of [-1,1]){
@@ -200,9 +239,32 @@ var WindArt=(function(){
       c.fillStyle=sunlight;c.fillRect(x0,y0,x1-x0,y1-y0);
     }
     c.fillStyle='#491d3522';c.fillRect(x0,y0,x1-x0,y1-y0);
+    // Bake the entire portal into the cliff. No walkable paving, prop fade
+    // or stray creature can show through the temple when a warning appears.
+    for(let row=0;row<4;row++){
+      const x=529-row*2,y=200+row*10;
+      stone(x,y,22,10);stone(x+22,y,22,10);
+    }
+    for(const [left,right,foot] of ledges){
+      box(left/2+28,0,(right-left)/2-56,foot/2-8,'#53252a');
+      for(let i=0;i<10;i++)box(left/2+18+i,foot/2-6+i,(right-left)/2-36-2*i,1,'#42192744');
+    }
+    for(const [x,y,k] of [
+      [432,49,1.34],[504,30,1.78],[579,53,1.65],[655,50,1.6],
+      [445,88,1.58],[533,82,1.95],[607,97,1.83],[668,89,1.17],
+      [440,139,1.64],[516,135,1.76],[594,125,1.33],[658,140,1.48]
+    ])stamp(7,x,y,k);
+    stamp(1,490,97,1.04);
+    stamp(1,632,128,1.45);
+    for(const [x,y,k] of [[452,154,1.26],[640,158,1.18],[486,180,1.07],[612,180,1.03]])
+      stamp(7,x,y,k);
+    stamp(0,550,200,1.05);
+    for(const [x,y,k] of [[405,141,.85],[431,159,.7],[478,195,.78],[594,201,.52],[628,184,.92],[672,158,.96]])stamp(9,x,y,k);
     return drifts;
   }
   function animate(s,c,drifts,quiet){
+    if(s.camera.y<385 && s.camera.x<1270 && s.camera.x+c.canvas.width>930)
+      accent(s,c,{id:0,x:1100,w:360,h:324},1100-s.camera.x,400-s.camera.y,quiet);
     if(quiet||s.bossSpawned)return;
     // Local gusts cross small patches of sand, never the player or the HUD.
     for(const [x,y,phase,len] of drifts){
@@ -273,7 +335,7 @@ var WindArt=(function(){
     glow(c,0,-76,121,e.hp<e.maxHp/2?'#ff551d9a':'#ffd34388');
     c.restore();
   }
-  const map=createTileWorld({sprites,paint,animate,accent,coversWarning,seedStart:4018,
+  const map=createTileWorld({sprites,paint,animate,accent,coversWarning,wall,seedStart:4018,
     backdrop:'#aa653b',bossTint:'#35132933',shadow:'#36193475'});
-  return Object.assign({guardian},map);
+  return Object.assign({guardian,wall},map);
 })();

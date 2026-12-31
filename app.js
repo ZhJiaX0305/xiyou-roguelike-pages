@@ -1367,6 +1367,7 @@
     hide(menu); hide(result); hide(levelup); hide($("skillsModal")); hide($("pauseOverlay")); hide($("bossBanner")); hide($("bossTrack")); show(game);
     state = { rank:rank, practice:!!practice, chapter: chapter, hard:!!hard, build:[], dash:null, dashCD:0, echoes:[], nextLotus:30, flowers:0, lotus:null, rerolls:2, counters:0, companion: selectedCompanion(meta), running: true, paused: false, inspecting: false, luck: meta.luck || 0, time: 0, stage: 0, spawnTimer: 0, spawnCount: 0, hostileShots: [], nextAim: 0, eliteCall: null, attackTimer: 0, soulTimer: 0, soulSequence: 0, sutraTimer: 0, staffTimer: 0, robeTimer: 0, bossSpawned: false, bossDeaths: [], mobDeaths: [], slamImpacts: [], staffSwipes: [], blastBursts: [], sutraSeals: [], waterSplashes: [], shake: null, bossDefeated: false, bossEffects: [], bossBannerRemaining: 0, hurtTimer: 0, wukongFx: 0, summon: null, summonDuration: summonDuration(meta.summonLevel), runCoins: 0, coins: coinLedger(), kills: 0, world: { width: 2200, height: 1800 }, camera: { x: 740, y: 620 }, particles: [], bullets: [], gems: [], enemies: [], popups: [], player: { facing:0, walkDistance:0, frame:0, x: 1100, y: 900, radius: 20, hp: 100, maxHp: 100, damage: 20, range: 120, speed: 1.8, attackRate: 1, cooldown: 1, pickup: 78, xp: 0, xpNeed: 14, level: 1, xpRate: 1, projectileSpeed: 9, projectiles: 1, spread: 0.12, armor: 0, regen: 0, lifesteal: 0, bounces: 0, focusTarget: null, focusStacks: 0, merit: meta.wukong ? 0 : 0, meritRate: 1, summonReady: meta.wukong, summoned: false, skills: {}, skillPower: {}, skillHistory: {}, pierce: 0 } };
     state.paths=tileScenes[chapter]?.art?.paths;
+    state.wall=tileScenes[chapter]?.art?.wall;
     state.honor=Math.max.apply(null,meta.sky);
     state.buddha=skyComplete();
     if (hard) state.challenge=window.HardMode.create(state, traits || window.HardMode.roll(Math.random,rank), {
@@ -1646,12 +1647,14 @@
       return;
     }
     if(e.release>0){e.release-=dt;if(e.release<=.16)e.firedPath=null;return;}
-    var stop=visible?(e.approach>0?94:218):0;
+    // A covered target is a reason to flank, not to wait at firing range.
+    var clear=visible && !state.wall?.blocks(e,p,5);
+    var stop=clear?(e.approach>0?94:218):0;
     if(d>stop){
       var step=Math.min(d-stop,e.speed*60*dt);
       pursue(e,dx,dy,d,step);
     }else faceBoss(e,dx,dy);
-    if(visible && d<=stop+1 && e.attack<=0 && state.time>=state.nextAim){
+    if(clear && d<=stop+1 && e.attack<=0 && state.time>=state.nextAim){
       var angle=Math.atan2(p.y-e.y,p.x-e.x);
       e.aim={x:e.x,y:e.y,angle:angle,range:d,progress:0,offsets:state.challenge?.has("arrows")?[0,.23]:[0]};
       // The shooter stays on the telegraphed bearing until release.
@@ -1664,14 +1667,20 @@
     var p=state.player;
     state.hostileShots=state.hostileShots.filter(function(b){
       var step=Math.min(b.remaining,dt*b.speed),u=Math.cos(b.angle),v=Math.sin(b.angle);
+      const travel=state.wall ? state.wall.reach(b,u*step,v*step,5) : 1;
+      step*=travel;
       var along=clamp((p.x-b.x)*u+(p.y-b.y)*v,0,step);
       var hit=Math.hypot(p.x-b.x-u*along,p.y-b.y-v*along)<=p.radius+5;
-      if(hit){
+      if(hit && !state.wall?.blocks(b,p)){
         // A minion shot can be dodged but must never trigger a boss counter.
         damagePlayer(b.damage,false);
         return false;
       }
       b.x+=u*step;b.y+=v*step;b.remaining-=step;
+      if(travel<1){
+        windBurst(b.x,b.y-28,7);
+        return false;
+      }
       return b.remaining>0 && b.x>=0 && b.y>=0 && b.x<=state.world.width && b.y<=state.world.height;
     });
   }
@@ -1696,6 +1705,7 @@
       hits.push({kind:"disc",x,y,r,at,inner});
     }
     function line(x,y,a,length,r,at) {
+      if(state.wall)length=state.wall.length({x,y},a,length,r);
       const hit={kind:"line",x,y,bx:x+length*Math.cos(a),by:y+length*Math.sin(a),r,at};
       hits.push(hit);
       return hit;
@@ -1805,7 +1815,7 @@
          screenY(e.y)<(state.ridge||0)+85 || screenY(e.y)>canvas.height-8)return false;
       if(state.bossEffects.some(f=>f.warning>0 && f.warning<.7))return false;
       // Reposition before telegraphing a leap or a charge across a channel.
-      if((e.chapter===8 || e.chapter===12) && state.paths && state.paths.reach(e,p)<1)return false;
+      if(state.wall?.blocks(e,p) || ((e.chapter===8 || e.chapter===12) && state.paths && state.paths.reach(e,p)<1))return false;
       beginEliteMove(e);
       return true;
     }
@@ -1833,7 +1843,7 @@
         contact=eliteContact(h,p);
         h.done=true;
       }
-      if(contact && !move.spent){
+      if(contact && !move.spent && !state.wall?.blocks(h,p)){
         move.spent=true;
         // One hit per cast, including multi-stage moves. Only bosses trigger a dash counter.
         damagePlayer(20,false);
@@ -1968,7 +1978,7 @@
     const scale = !enraged ? 1 : state.rank ? .15 : state.hard ? .30 : .50;
     const seal = state.hard && boss.skillIndex % 2 === 0;
     const base = state.hard ? (seal ? 2 : 1) : Math.max(1, Math.floor(normal));
-    if (seal) {
+    if (seal && !state.wall?.blocks(boss,state.player)) {
       state.doomSeal = { x:state.player.x, y:state.player.y, radius:80*state.bossScale, warning:1.35, warningTotal:1.35 };
       state.hudNext = 0;
       chime([330,247],.18);
@@ -1981,7 +1991,7 @@
     if (seal.warning > 0) return;
     state.doomSeal = null;
     state.lastGroundHit = {x:seal.x,y:seal.y,radius:seal.radius,time:state.time};
-    if (dist(state.player,seal) <= seal.radius) damagePlayer(20,true,true);
+    if (dist(state.player,seal) <= seal.radius && !state.wall?.blocks(seal,state.player)) damagePlayer(20,true,true);
     if (!quietMotion) for (var i=0;i<24;i++) {
       var a = i*Math.PI/12;
       burstPixel(seal.x+Math.cos(a)*seal.radius,seal.y+Math.sin(a)*seal.radius,i%2?"#ffba74":"#f14366",115);
@@ -2000,13 +2010,18 @@
     const half=Math.floor((fx.lanes||spec.count)/2);
     for(let i=-half;i<=half;i++){
       const side=fx.kind==="windLanes"?i*110:0;
-      visit(spec,origin.x-Math.sin(fx.angle)*side,origin.y+Math.cos(fx.angle)*side,fx.angle+i*spec.spread);
+      const x=origin.x-Math.sin(fx.angle)*side,y=origin.y+Math.cos(fx.angle)*side,angle=fx.angle+i*spec.spread;
+      // An offset lane must not materialize beyond the opposite rock face.
+      if(state.wall?.blocks(origin,{x,y}))continue;
+      const len=state.wall ? state.wall.length({x,y},angle,spec.speed*spec.life,fx.width/2) : spec.speed*spec.life;
+      if(len>0)visit(spec,x,y,angle,len);
     }
   }
   var castNames = {slam:"撼地 · 拉开距离",charge:"冲锋 · 侧闪",waterbolt:"水弹 · 穿过间隙",whirlpool:"涡流 · 离开水圈",
     rakeSweep:"横扫 · 绕后",rakeCast:"飞耙 · 侧闪",windLanes:"风刃 · 避开风道",tornado:"龙卷 · 持续走位",
     sandSweep:"横扫 · 绕后",sandPool:"流沙 · 离开沙圈",sleeve:"袖里乾坤 · 远离",roots:"地根 · 躲开地刺"};
   function beginBossSkill(e) {
+    if(state.wall?.blocks(e,state.player))return;
     globalThis.TangAudio?.play("warning");
     var p = state.player, water = e.chapter === 2, pig = e.chapter === 3;
     var phase = e.skillIndex % 2;
@@ -2039,6 +2054,7 @@
     } else {
       effect.radius *= state.bossScale;
     }
+    if(kind==="tornado")state.wall?.pushOut(effect,effect.radius);
     state.bossEffects.push(effect);
     if (kind === "whirlpool") {
       [-1, 1].forEach(function (side) {
@@ -2046,10 +2062,12 @@
           x: clamp(p.x + side * 125, 75, state.world.width - 75), y: clamp(p.y + side * 70, 75, state.world.height - 75), radius: effect.radius, damage: 10 });
       });
     }
-    if (kind === "tornado") state.bossEffects.push(Object.assign({},effect,{
-      x:clamp(p.x + 145,80,state.world.width - 80), y:clamp(p.y + 110,100,state.world.height - 80),
-      reverse:true
-    }));
+    if (kind === "tornado") {
+      const other={...effect,x:clamp(p.x+145,80,state.world.width-80),
+        y:clamp(p.y+110,100,state.world.height-80),reverse:true};
+      state.wall?.pushOut(other,other.radius);
+      state.bossEffects.push(other);
+    }
     if (kind === "sandPool" && e.hp < e.maxHp / 2) [-1, 1].forEach(function (side) { state.bossEffects.push({ owner: e, kind: kind, warning: duration + .3, warningTotal: duration + .3, duration: 4, age: 0, tick: 0, x: clamp(p.x + side * 150, 80, state.world.width - 80), y: clamp(p.y + side * 70, 100, state.world.height - 80), radius: effect.radius, damage: 12 }); });
     if (kind === "roots") for (var root = 1; root < 5; root++) { var wait = duration + root * .18; state.bossEffects.push({ owner: e, kind: kind, warning: wait, warningTotal: wait, duration: .6, age: 0, tick: 0, hit: false, x: clamp(p.x - 180 + root * 90, 45, state.world.width - 45), y: clamp(p.y + (root % 2 ? 45 : -45), 90, state.world.height - 45), radius: effect.radius, damage: 22 }); }
     state.hudNext = 0;
@@ -2074,10 +2092,10 @@
             triggerSlamImpact(fx.owner.x,fx.owner.y,55);
             if(state.shake)state.shake.strength=5;
           }
-          eachShot(fx,(spec,x,y,angle)=>{
+          eachShot(fx,(spec,x,y,angle,len)=>{
             const shot={kind:spec.kind,owner:fx.owner,x,y,warning:0,age:0,
               vx:Math.cos(angle)*spec.speed,vy:Math.sin(angle)*spec.speed,
-              duration:spec.life,radius:fx.width/2,damage:spec.damage};
+              duration:len/spec.speed,radius:fx.width/2,damage:spec.damage};
             if(spec.kind==="bolt")shot.trail=[];
             else shot.angle=angle;
             spawned.push(shot);
@@ -2085,6 +2103,9 @@
           fx.dead=true;return;
         }
       }
+      // A frame can straddle the end of a shortened lane. Never test the
+      // distance beyond the endpoint that was shown during the warning.
+      if(fx.kind==="windBlade")activeTime=Math.min(activeTime,Math.max(0,fx.duration-fx.age));
       fx.age += activeTime;
       if ((fx.kind === "rakeSweep" || fx.kind === "sandSweep") && !fx.hit) {
         if (insideRakeSweep(state.player, fx)) damagePlayer(fx.damage,true);
@@ -2098,18 +2119,24 @@
       } else if (fx.kind === "windBlade") {
         var oldWindX = fx.x, oldWindY = fx.y;
         fx.x += fx.vx * activeTime; fx.y += fx.vy * activeTime;
-        if (segmentDistance(state.player, oldWindX, oldWindY, fx.x, fx.y) < fx.radius + state.player.radius) {
+        if (segmentDistance(state.player, oldWindX, oldWindY, fx.x, fx.y) < fx.radius + state.player.radius &&
+            !state.wall?.blocks(fx,state.player)) {
           damagePlayer(fx.damage,true); fx.dead = true;
           windBurst(fx.x,fx.y,16);
         }
       } else if (fx.kind === "tornado" || fx.kind === "sandPool") {
         if (fx.kind === "tornado") {
           var vx = state.player.x - fx.x, vy = state.player.y - fx.y, length = Math.hypot(vx, vy) || 1;
+          if(state.wall){
+            const t=state.wall.reach(fx,vx/length*42*activeTime,vy/length*42*activeTime,fx.radius);
+            activeTime*=t;
+            if(t<1)fx.age=fx.duration;
+          }
           fx.x = clamp(fx.x + vx / length * 42 * activeTime, fx.radius, state.world.width - fx.radius); fx.y = clamp(fx.y + vy / length * 42 * activeTime, 80, state.world.height - fx.radius);
         }
         fx.tick -= activeTime;
         if (fx.tick <= 0) {
-          if (dist(state.player, fx) < fx.radius + state.player.radius) {
+          if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) {
             damagePlayer(fx.damage,true);
             if (fx.kind === "tornado") windBurst(state.player.x,state.player.y,10);
           }
@@ -2244,7 +2271,7 @@
     state.waterSplashes = (state.waterSplashes || []).filter(function (burst) { return burst.age < burst.duration; });
   }
   function inMeleeRange(enemy, player, distance) {
-    return !enemy.ranged && distance < enemy.radius + player.radius + 5;
+    return !enemy.ranged && distance < enemy.radius + player.radius + 5 && !state.wall?.blocks(enemy,player);
   }
   function selectTarget(origin, range, options) {
     var basic = options && options.basic;
@@ -2554,12 +2581,12 @@
       e.attack -= dt;
       // A visual anticipation only. Still check range and dodge on the hit tick.
       if(e.boss && !e.cast && !charging && !holdingSleeve && !state.dash &&
-          e.attack<.19 && d<e.radius+p.radius+5+e.speed*60*.16){
+          e.attack<.19 && d<e.radius+p.radius+5+e.speed*60*.16 && !state.wall?.blocks(e,p)){
         e.meleeReady=true;
       }
       // Anticipate contact without moving the damage tick or delaying a dodge.
       if (!e.boss && !e.elite && !state.dash && e.attack<.18 &&
-          d < e.radius+p.radius+5+e.speed*60*.18) e.meleeReady=true;
+          d < e.radius+p.radius+5+e.speed*60*.18 && !state.wall?.blocks(e,p)) e.meleeReady=true;
       if (!state.dash && inMeleeRange(e,p,d) && e.attack <= 0) {
         e.meleeReady=false;
         damagePlayer(e.damage,false,false,e.boss);
@@ -4336,8 +4363,8 @@
       switch(fx.kind) {
         case "waterbolt": case "rakeCast": case "windLanes": {
           const cue=SkillCues(ctx,quietMotion),u=1-fx.warning/fx.warningTotal;
-          eachShot(fx,(spec,x,y,angle)=>{
-            cue.flight({x:screenX(x),y:screenY(y)},angle,spec.speed*spec.life,fx.width/2,u);
+          eachShot(fx,(spec,x,y,angle,len)=>{
+            cue.flight({x:screenX(x),y:screenY(y)},angle,len,fx.width/2,u);
           });
           break;
         }
