@@ -70,7 +70,9 @@ var EnemyArt = (function () {
       for(let i=0;i<5;i++){c.rotate(tau/5);oval(c,14,0,15,8,ink,"#fff0c2",2);}
       oval(c,0,0,6,6,"#ffe266");
     }else if(id===8 || id===9){
-      missile(c,ink,id===8?"star":"ring");
+      const mark=sprite(id===8?7:14);
+      c.imageSmoothingEnabled=false;
+      c.drawImage(mark,-13,-13,26,26);
     }else{
       for(let i=0;i<5;i++){
         c.save();c.translate((i-2)*13,-height*(i%2?.4:.8));c.rotate(i+u*2);
@@ -428,53 +430,138 @@ var EnemyArt = (function () {
         // Project on the same axis and at the same height as the missile.
         c.save();c.translate(a.x-s.camera.x,a.y-s.camera.y-28);c.rotate(a.angle+offset);
         if(!e.aim)c.globalAlpha=Math.min(1,Math.max(0,(e.release-.16)/.06));
-        c.fillStyle="#451524";c.fillRect(0,-4,len,8);
-        c.fillStyle="#a83338";c.fillRect(0,-2.5,len,5);
-        c.fillStyle="#ff9181";
-        for(let x=8;x<len;x+=16)c.fillRect(x,-1,Math.min(7,len-x),2);
-        c.fillStyle="#ff832e";c.fillRect(0,-3,fill,6);
-        c.fillStyle="#fff195";c.fillRect(0,-1.5,fill,3);
-        polygon(c,[len+8,0,len-5,-7,len-2,0,len-5,7],e.aim?"#ff8470":"#fff6ae","#5c1728",3);
+        // A string of coals shows the locked axis. A gold spark runs along it.
+        c.fillStyle="#4e1526";c.fillRect(0,-2,len,4);
+        c.fillStyle="#f06449";c.fillRect(0,-1,len,2);
+        for(let x=14;x<len-8;x+=18){
+          c.fillStyle="#722336";c.fillRect(x-3,-3,6,6);
+          c.fillStyle=x<fill?"#ffc457":"#ff8b62";c.fillRect(x-2,-2,4,4);
+        }
+        c.fillStyle="#d8401e";c.fillRect(0,-2,fill,4);
+        c.fillStyle="#fff195";c.fillRect(0,-1,fill,2);
+        for(let i=-2;i<=2;i++){
+          const x=len+3-Math.abs(i)*3;
+          c.fillStyle="#511328";c.fillRect(x-5,i*3-2,10,5);
+          c.fillStyle=e.aim?"#ff9763":"#ffcc54";c.fillRect(x-3,i*3-2,6,4);
+        }
         if(e.aim && fill>5){
-          polygon(c,[fill+5,0,fill-2,-6,fill-5,0,fill-2,6],"#fff8c8","#b54a14",2);
+          c.fillStyle="#8a1932";c.fillRect(fill-5,-5,10,10);
+          c.fillStyle="#ff941e";c.fillRect(fill-4,-4,8,8);
+          c.fillStyle="#fff9bd";c.fillRect(fill-1,-7,3,14);c.fillRect(fill-7,-1,14,3);
         }
         c.restore();
       }
     }
   }
-  function missile(c,color,kind) {
-    const dark="#68152d";
-    const shape=p=>polygon(c,p,color,dark,3);
-    switch(kind){
-      case "arrow":shape([-14,-4,1,-4,1,-8,14,0,1,8,1,4,-14,4,-9,0]);break;
-      case "blade":shape([-9,-13,4,-9,10,0,4,9,-9,13,0,0]);break;
-      case "fire":shape([-19,-6,-4,-5,-9,-10,5,-7,11,0,5,7,-15,8,-8,2]);break;
-      case "star":shape([0,-12,4,-4,12,0,4,4,0,12,-4,4,-12,0,-4,-4]);break;
-      case "crystal":shape([-13,0,0,-8,13,0,0,8]);break;
-      case "seal":shape([-11,-6,11,-6,11,6,-11,6]);c.fillStyle=dark;c.fillRect(-7,-4,3,8);break;
-      case "stone":shape([-9,-5,-1,-10,7,-7,10,1,5,8,-6,7,-10,2]);break;
-      case "ring":oval(c,0,0,9,9,null,dark,7);oval(c,0,0,9,9,null,color,4);return;
-      case "flower":
-        for(let i=0;i<5;i++){c.rotate(tau/5);oval(c,6,0,6,4,color,dark,1);}
-        break;
-      default:
-        oval(c,0,0,9,9,color,dark,3);
-        if(kind==="fruit")polygon(c,[-5,-7,-11,-13,-2,-12,1,-7],"#a9e347",dark,2);
+  // Pixel masks face right. Two chapter tones, a dark facet, gold and ivory
+  // are shared across the atlas. The ink silhouette is stamped only once.
+  const masks={
+    stone:[
+      "   gggaa  ","  gwgabaag"," gwgaabbbg"," agaabccbg"," abbcgwgab",
+      " bcbgwgbba"," bbgwgcbca","  aggbcbb ","   aggga  "
+    ],
+    pearl:[
+      "   gaag   "," gawwwwag "," awawaaaw ","gwwabbbbag","awaabwwaba",
+      "aaabwgaaba","gabbaaaabg"," abbbbbca "," gabccbag ","   gaag   "
+    ],
+    arrow:[
+      "gg      gg       "," agg    bgwa     ","  rag   bawwag   ","ggggggggggwwwwag ",
+      " rrrrrrrraaaaabbg","  rag   baabbg   "," agg    bbg      ","gg      gg       "
+    ],
+    blade:[
+      "  aw   ","  baw  ","   baw ","    baw","    baw","   baaw",
+      "   baaw","  bbbw "," bbaw  "," baw   "," aw    ","w      "
+    ],
+    fruit:[
+      "  ll  g  ","   llgll ","  ggllg  "," gwaagag ","gwwaaaabg",
+      "gwaarabbg","gaaarrbbg"," abrrbba ","  abbbg  ","    g    "
+    ],
+    fire:[
+      "   a         ","    aaa  a   "," aa  bbaaaa  ","   aabbaaaga "," aabaaaggggga",
+      "  aaggggwwwwg","   aaggwwwwgg"," aaabaaaaggg ","   aabaaaaa  ","  a  aa      "
+    ],
+    star:[
+      "     g     ","    gag    ","    gwg    ","   gawag   "," gggawaagg ",
+      "gagawwwagag"," ggaawaagg ","   bawab   ","    gag    ","    bgb    ","     g     "
+    ],
+    crystal:[
+      "     aag   ","   aawwgg  "," aawwgaawg ","gwwgaaaaawg",
+      " abbaaaabg ","   bbbbag  ","     bbg   "
+    ],
+    seal:[
+      "  r ggggggggg"," rrgwwwwwwwwg","rr ggrrrgrrwg"," rgwwrgrrwrwg",
+      "rr ggrrrgrrwg"," rrgwwwwwwwwg","  r ggggggggg"
+    ],
+    ring:[
+      "   gwwwg   ","  wagggag  "," wag   bag ","ga       ag","wg       bw",
+      "wg       bw","wb       ag","ga       ab"," abg   bag ","  abgggag  ","   bagab   "
+    ],
+    flower:[
+      "    aga   ","   awgaa  "," aa bab ga","gwabbbawag"," aagwggbb ",
+      "  bgwggb  "," aagbbbaa ","gwaa  awag"," ab    bg "
+    ]
+  };
+  const shadows=["#9a4933","#167bb6","#cf772b","#5483c3","#8135a3","#d62b44",
+    "#319548","#bd5e2b","#c1294d","#137b78","#ce3121","#583096",
+    "#ae522d","#467bc4","#b86137","#cb3866","#548333","#c53120"];
+  const ammo=[];
+  function sprite(id){
+    if(ammo[id])return ammo[id];
+    const [color,key]=projectiles[id],rows=masks[key];
+    const ink={a:color,b:shadows[id],c:"#542539",g:"#ffce54",w:"#fffce0",r:"#e33236",l:"#76ce45"};
+    const img=document.createElement("canvas");
+    img.width=rows[0].length+2;img.height=rows.length+2;
+    const g=img.getContext("2d");
+    for(const outline of [true,false])rows.forEach((row,y)=>{
+      for(let x=0;x<row.length;x++)if(row[x]!==" "){
+        g.fillStyle=outline?"#37172a":ink[row[x]];
+        if(outline)g.fillRect(x,y,3,3);else g.fillRect(x+1,y+1,1,1);
+      }
+    });
+    return ammo[id]=img;
+  }
+  function wake(c,id,remaining){
+    const [color,kind]=projectiles[id],phase=Math.floor(remaining/4)&7;
+    // Centred on the flight bearing. A warm underglow separates enemy
+    // missiles from loot, while the debris matches the material in flight.
+    c.fillStyle="#ff372e45";c.fillRect(-19,-6,25,12);
+    c.fillStyle="#bd233a8c";c.fillRect(-27,-4,23,8);
+    c.fillStyle="#ffad3f";c.fillRect(-20,-2,16,4);
+    if(kind==="arrow"||kind==="blade"||kind==="crystal"){
+      c.fillStyle=color;c.fillRect(-32+phase,-1,22,2);
+      c.fillStyle="#fff2b2";c.fillRect(-44+phase,-1,7,2);
+      if(kind==="arrow")return;
+      for(const side of [-1,1]){
+        c.fillStyle=shadows[id];c.fillRect(-24,-1+side*5,9,2);
+        c.fillStyle=color;c.fillRect(-18,side*7,10,2);
+      }
+      return;
     }
-    polygon(c,[-5,0,1,-4,7,0,1,3],"#fffadd");
+    const flame=kind==="fire";
+    for(let i=0;i<(flame?8:5);i++){
+      const k=(i*5+phase)%14,x=-11-2*k;
+      const y=Math.round(Math.sin(i*4+k*.23)*(4+.38*k));
+      const size=k<6?5:3;
+      c.fillStyle=flame?color:shadows[id];
+      c.fillRect(x,y,size+(flame?6:1),size);
+      c.fillStyle=i%2?color:"#fff5b0";
+      c.fillRect(x+1,y,flame?6:size-1,2);
+      if(kind==="star"||kind==="ring")c.fillRect(x+1,y-2,2,6);
+    }
   }
   function shots(s,c,quiet,depthScale) {
     for(const e of s.enemies)if(e.eliteMove && !e.dead){
       if(!quiet)eliteImpact(s,c,e);
       eliteLabel(s,c,e,quiet,depthScale(e.y));
     }
-    const [color,kind]=projectiles[s.chapter-1];
+    if(!s.hostileShots.length)return;
+    const id=s.chapter-1,img=sprite(id);
     for(const b of s.hostileShots){
-      c.save(); c.translate(b.x-s.camera.x,b.y-s.camera.y-28); c.rotate(b.angle);
-      c.lineJoin="round";
-      if(!quiet)polygon(c,[-39,0,1,-7,1,7],color+"80");
-      oval(c,0,0,13,13,"#ff5b4355","#fff1b5",1.5);
-      missile(c,s.sceneArt?"#ff4759":color,kind);c.restore();
+      c.save();c.translate(Math.round(b.x-s.camera.x),Math.round(b.y-s.camera.y-28));c.rotate(b.angle);
+      c.imageSmoothingEnabled=false;
+      if(!quiet)wake(c,id,b.remaining);
+      c.drawImage(img,-img.width,-img.height,img.width*2,img.height*2);
+      c.restore();
     }
   }
   return {prepare,prepareElite,prepareEliteWalk,prepareEliteCombat,shooter,elite,warnings,shots};

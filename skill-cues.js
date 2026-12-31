@@ -7,8 +7,12 @@ function SkillCues(c,quiet,impactOpacity) {
   }
   function arrow(x,y,a,hot){
     c.save();c.translate(x,y);c.rotate(a);
-    c.beginPath();c.moveTo(9,0);c.lineTo(-7,-8);c.lineTo(-4,0);c.lineTo(-7,8);c.closePath();
-    stroke("#651a26",3);c.fillStyle=hot?"#fffcd5":"#ff806b";c.fill();c.restore();
+    for(let i=-2;i<=2;i++){
+      const dx=4-4*Math.abs(i);
+      c.fillStyle="#581527";c.fillRect(dx-5,4*i-3,11,6);
+      c.fillStyle=hot?"#fff8b7":"#ff9466";c.fillRect(dx-3,4*i-2,7,4);
+    }
+    c.restore();
   }
   // The dotted part is the locked path. A single bright tip tracks cast progress.
   // Parameterize by travel time, including curved paths and wall-clamped dashes.
@@ -28,12 +32,13 @@ function SkillCues(c,quiet,impactOpacity) {
       arrow(p.x,p.y,Math.atan2(p.y-q.y,p.x-q.x),hot);
     }
     c.save();c.lineJoin="round";c.lineCap="round";
-    trace(1);stroke("#9a203037",2*r);
-    stroke("#48192a",6);stroke("#b93236",4);
-    c.setLineDash([8,7]);stroke("#ff9581",2);c.setLineDash([]);
+    trace(1);stroke("#96152d4d",2*r);
+    stroke("#511a2c",5);stroke("#d64325",3);
+    c.setLineDash([2,12]);stroke("#ffbc73",3);c.setLineDash([]);
     if(u<.95)tip(1,false);
     if(u>0){
-      trace(u);stroke("#ff7629",6);stroke("#fff195",3);tip(u,true);
+      trace(u);stroke("#ce401b",5);stroke("#fff195",2);
+      c.setLineDash([1,24]);stroke("#ffbf53",4);c.setLineDash([]);tip(u,true);
     }
     c.restore();
   }
@@ -41,8 +46,9 @@ function SkillCues(c,quiet,impactOpacity) {
     const x=len*Math.cos(a),y=len*Math.sin(a);
     track(v=>({x:q.x+x*v,y:q.y+y*v}),r,u);
   }
-  // Use the same closed outline for warning, hatching, countdown and impact.
-  function paint(t,delay,x,y,w,h,clock){
+  // The same closed path clips both the brocade and the countdown. Dark
+  // lacquer reads over sand and snow, the gold lip over water and caves.
+  function paint(t,delay,clock){
     if(t>=0){
       c.globalAlpha*=(impactOpacity??1)*unit(1-t/.31);
       c.fillStyle=quiet?"#ffb63a":t<.065?"#fff2a0":"#ff962a";
@@ -50,14 +56,21 @@ function SkillCues(c,quiet,impactOpacity) {
       return;
     }
     const u=unit(1+t/delay),hot=unit(1+t/.23);
-    stroke("#581727",5);
-    c.fillStyle="rgba(180,24,21,"+(.49+.25*u)+")";c.fill();
-    stroke(hot?"#fff5bc":"#ff9853",2.5);c.clip();
-    c.beginPath();
-    for(let k=x-h;k<x+w;k+=18){c.moveTo(k,y);c.lineTo(k+h,y+h);}
-    stroke("#ffb45d54",4);
-    c.strokeStyle=c.fillStyle=hot?"#fffbce":"#ffcf82";c.lineWidth=2;
+    c.fillStyle="rgba(154,19,35,"+(.55+.16*u)+")";c.fill();
+    stroke("#441527",6);
+    stroke(hot?"#fff5b3":"#ffb561",3);
+    c.clip();
+    BossPixels.clouds(c);
+    stroke("#ee421f78",14);
+    stroke(hot?"#ffffd1":"#ffda83",3);
     clock(quiet?.54:u,hot);
+  }
+  // Faceted studs distinguish a stationary seal from a travelling arrow.
+  function stud(x,y,hot){
+    c.fillStyle="#702035";c.fillRect(x-5,y-5,10,10);
+    c.fillStyle=hot?"#fffcd6":"#ffd278";
+    c.fillRect(x-3,y-5,6,10);c.fillRect(x-5,y-3,10,6);
+    c.fillStyle="#bf3a23";c.fillRect(x-2,y-2,4,4);
   }
   function lane(q,a,len,r,t,delay,round=true){
     if(t>=.31)return;
@@ -67,12 +80,18 @@ function SkillCues(c,quiet,impactOpacity) {
       c.arc(len,0,r,-Math.PI/2,Math.PI/2);c.arc(0,0,r,Math.PI/2,Math.PI*1.5);
     }else c.rect(0,-r,len,r*2);
     c.closePath();
-    paint(t,delay,-r,-r,len+2*r,r*2,(u,hot)=>{
+    paint(t,delay,(u,hot)=>{
+      // A stationary pair of borders closes across the whole lane at once.
       const gap=(r-3)*(1-u);
-      c.save();c.fillStyle="rgba(255,107,38,"+(.17+.32*hot)+")";
+      c.fillStyle="rgba(255,92,25,"+(.15+.25*hot)+")";
       c.fillRect(-r,-r,len+2*r,r-gap);c.fillRect(-r,gap,len+2*r,r-gap);
-      c.restore();
-      for(const sign of [-1,1])c.fillRect(-r,sign*gap-1,len+2*r,2);
+      for(const sign of [-1,1]){
+        if(r>24){
+          c.fillStyle="#ffce7299";c.fillRect(0,sign*(r-8)-1,len,2);
+          for(let x=39;x<len;x+=94)stud(x,sign*(r-8),hot);
+        }
+        c.fillStyle=hot?"#fffbd2":"#ffcc70";c.fillRect(-r,sign*gap-1,len+2*r,2);
+      }
     });
     if(t>=0){
       const width=quiet?5:2+unit(1-t/.115)*12;
@@ -96,8 +115,32 @@ function SkillCues(c,quiet,impactOpacity) {
       c.arc(0,0,inner,half,-half,true);
     }
     c.closePath();
-    paint(t,delay,-r,-r,r*2,r*2,u=>{
-      c.beginPath();c.arc(0,0,inner+(r-inner)*(1-u),-half,half);c.stroke();
+    paint(t,delay,(u,hot)=>{
+      const band=r-inner;
+      if(band>21){
+        // Paired arcs, with breaks at the stud settings. Keep every
+        // ornament inside the hit shape, including narrow fan sectors.
+        const n=Math.max(1,Math.min(24,Math.round(2*half*r/78)));
+        const step=2*half/n,edge=r-10;
+        c.beginPath();
+        for(let i=0;i<n;i++){
+          const a=-half+i*step;
+          c.moveTo(edge*Math.cos(a),edge*Math.sin(a));
+          c.arc(0,0,edge,a,a+step*.36);
+          c.moveTo(edge*Math.cos(a+step*.64),edge*Math.sin(a+step*.64));
+          c.arc(0,0,edge,a+step*.64,a+step);
+        }
+        stroke("#ffcf72a8",2);
+        if(r>37)for(let i=0;i<n;i++){
+          c.save();c.rotate(-half+(i+.5)*step);c.translate(edge,0);
+          c.fillStyle="#ffd27d";
+          c.fillRect(-2,-13,4,3);c.fillRect(-2,10,4,3);
+          c.rotate(Math.PI/4);stud(0,0,hot);c.restore();
+        }
+      }
+      const ring=inner+band*(1-u);
+      c.beginPath();c.arc(0,0,ring,-half,half);
+      stroke("#901529aa",6);stroke(hot?"#fffbd2":"#ffd17c",2.5);
     });
     if(t>=0){
       c.beginPath();c.arc(0,0,r-3,-half,half);stroke("#fffde0",4);
@@ -114,13 +157,13 @@ function SkillCues(c,quiet,impactOpacity) {
       else c.rect(safe.x-safe.halfWidth,safe.y-safe.halfHeight,2*safe.halfWidth,2*safe.halfHeight);
     }
     c.clip("evenodd");
-    c.globalAlpha*=t<0?.17+.13*unit(1+t/delay):.48*unit(1-t/.31);
-    c.fillStyle=t<0?"#bd222a":"#fff397";c.fillRect(x,y,w,h);
-    c.beginPath();
-    for(let k=Math.floor((x-y-h)/36)*36;k<x+w-y;k+=36){
-      c.moveTo(k+y,y);c.lineTo(k+y+h,y+h);
+    c.globalAlpha*=t<0?.2+.15*unit(1+t/delay):.48*unit(1-t/.31);
+    c.fillStyle=t<0?"#ab152b":"#fff397";c.fillRect(x,y,w,h);
+    if(t<0){
+      c.globalAlpha*=2;
+      c.beginPath();c.rect(x,y,w,h);BossPixels.clouds(c);
     }
-    stroke("#ffad55",3);c.restore();
+    c.restore();
   }
   // A travelling front with an open passage, e.g. a tidal wave.
   function wave(start,dir,len,gap,r,u,world){
@@ -271,5 +314,29 @@ var BossPixels=(function(){
     }
     c.restore();
   }
-  return {draw,seam,bolt};
+  // One pixel tile shared by all ground seals. Fill the current path,
+  // including its holes, so no pattern leaks into a safe pocket.
+  let cloud;
+  function clouds(c){
+    if(!c.createPattern)return;
+    if(!cloud){
+      const tile=document.createElement("canvas");
+      tile.width=112;tile.height=68;
+      const g=tile.getContext("2d");
+      for(const [x,y] of [[7,10],[62,44]]){
+        g.fillStyle="#ffb95740";
+        for(const [dx,dy,w,h] of [[0,9,12,2],[9,5,3,5],[11,4,5,2],[16,1,3,5],[18,0,9,2],
+          [26,2,3,3],[23,5,6,2],[21,4,3,2],[29,5,5,2],[33,7,3,3],[24,9,19,2],[12,13,17,2]]){
+          g.fillRect(x+dx,y+dy,w,h);
+        }
+      }
+      g.fillStyle="#ffda8157";
+      for(const [x,y] of [[74,23],[25,53]]){
+        g.fillRect(x-3,y,8,2);g.fillRect(x,y-3,2,8);
+      }
+      cloud=c.createPattern(tile,"repeat");
+    }
+    if(cloud){c.fillStyle=cloud;c.fill();}
+  }
+  return {draw,seam,bolt,clouds};
 })();
