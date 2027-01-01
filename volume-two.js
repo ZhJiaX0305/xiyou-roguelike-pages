@@ -503,7 +503,7 @@ var SecondVolume = (function () {
       if(!e.boss && !dead && typeof MobDirections!=="undefined" &&
           MobDirections.draw(e,ctx,height,quiet)){
         ctx.restore();ctx.restore();
-        api.health(x,y-(height+5)*scale,34*scale,e.hp/e.maxHp,"#75d3a5");
+        api.health(x,y-(height+5)*scale,34*scale,e.hp/e.maxHp,"#75d3a5",e);
         return;
       }
       if(isBoss && !dead && typeof BossDirections!=="undefined" &&
@@ -540,7 +540,7 @@ var SecondVolume = (function () {
       ctx.restore();
       if(e.hit>.09&&!quiet)star(-11,-height*.53,11,"#fff5ae");
       ctx.restore();
-      if(!dead&&!isBoss)api.health(x,y-(height+5)*scale,34*scale,e.hp/e.maxHp,"#75d3a5");
+      if(!dead&&!isBoss)api.health(x,y-(height+5)*scale,34*scale,e.hp/e.maxHp,"#75d3a5",e);
     }
     function scenery(rect){
       ctx.save();

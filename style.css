@@ -11,22 +11,23 @@
 .icon-cool{background-position:33.333% 100%}
 .icon-pickup{background-position:66.666% 100%}
 .icon-pierce{background-position:100% 100%}
-.icon-volley{background-position:0 50%}
-.icon-fan{background-position:66.666% 50%}
-.icon-speed{background-position:33.333% 0}
-.icon-heavy{background-position:0 100%}
-.icon-focus{background-position:66.666% 0}
-.icon-merit{background-position:66.666% 100%}
-.icon-guard{background-position:0 100%}
-.icon-reach{background-position:100% 0}
+.icon-volley,.icon-fan,.icon-speed,.icon-heavy,.icon-focus,.icon-merit,.icon-guard,.icon-reach,.icon-vitality,.icon-recovery,.icon-blood{background-image:url("./assets/pixel/skill-emblems.webp")}
+.icon-volley{background-position:0 0}
+.icon-fan{background-position:33.333% 0}
+.icon-speed{background-position:66.666% 0}
+.icon-heavy{background-position:100% 0}
+.icon-focus{background-position:0 50%}
+.icon-merit{background-position:33.333% 50%}
+.icon-guard{background-position:66.666% 50%}
+.icon-reach{background-position:100% 50%}
 .rarity-0{color:#dedbd2!important}
 .rarity-1{color:#79d68b!important}
 .rarity-2{color:#72b7ff!important}
 .rarity-3{color:#c38aff!important}
 .rarity-4{color:#ffb45c!important}
-.icon-vitality{background-position:33.333% 50%}
+.icon-vitality{background-position:0 100%}
 .icon-recovery{background-position:33.333% 100%}
-.icon-blood{background-position:100% 50%}
+.icon-blood{background-position:66.666% 100%}
 :root{--ink:#fff2d4;--muted:#d8bca9;--gold:#ffce76;--deep:#241726;--edge:#986146;--serif:"Songti SC","STSong","SimSun",serif;--scene:url("./assets/pixel/wuyishan-bg.webp")}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{background:#180f1b;color:var(--ink);margin:0;font:14px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden;font-variant-numeric:tabular-nums}
@@ -252,12 +253,18 @@ canvas{flex:1;min-height:0;display:block;width:100%;height:100%;cursor:crosshair
 #formationTrack.struck #formationInfo{color:#fff5ad;font-weight:bold}
 #bossCast{color:#fff2ba;font-weight:700}
 #eventLine{top:10px;font-size:12px;white-space:nowrap}
+#battleLesson{position:absolute;pointer-events:none;z-index:3;top:9px;left:50%;transform:translateX(-50%);white-space:nowrap;
+ background:#27182bf2;color:#ffeaad;border:1px solid #f4bd67;padding:6px 10px;font-size:13px;font-weight:700;box-shadow:0 3px #381723}
+#battleLesson:empty{display:none}
+#battleLesson.low{top:auto;bottom:10px}
+#game #dashBtn.parry-now{background:#ffda78;color:#371d23;box-shadow:0 0 0 3px #fff1ac,0 0 18px #ffd25c}
 .boss-banner{top:68%;font:bold 24px var(--serif);width:min(90%,440px);animation:arrival .35s steps(6)}
 @keyframes arrival{from{opacity:0;margin-top:-16px}}
 .boss-banner small{font:13px sans-serif;color:white}
 .toast{top:21%;opacity:0;max-width:92%;width:max-content;font-size:13px;transition:opacity .2s;z-index:12}
 .toast.show{opacity:1}
 #game:not(.hidden):has(#bossTrack:not(.hidden))~.toast{top:auto;bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+#game:not(.hidden):has(#bossTrack:not(.hidden)):has(#battleLesson.low)~.toast{bottom:calc(128px + env(safe-area-inset-bottom,0px))}
 @media(max-width:610px){
  .hud,.stat-row,.skill-bar{padding-inline:9px;gap:7px}
  .hud-left{flex:auto}.stage-label{font-size:12px}.chapter-label{font-size:10px}

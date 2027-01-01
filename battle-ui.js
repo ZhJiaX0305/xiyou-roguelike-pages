@@ -4,8 +4,8 @@ var BattleUI = (function () {
   var circle = 2 * Math.PI;
   var font = '"PingFang SC","Microsoft YaHei","Heiti SC","Songti SC",sans-serif';
   var cells = {fist:0,step:1,sutra:2,staff:3,beads:4,robe:5,blast:6,rage:7,
-    power:8,cool:9,pickup:10,pierce:11,volley:4,fan:6,speed:1,heavy:8,focus:2,
-    merit:10,guard:8,reach:3,vitality:5,recovery:9,blood:7,rest:8};
+    power:8,cool:9,pickup:10,pierce:11,volley:12,fan:13,speed:14,heavy:15,focus:16,
+    merit:17,guard:18,reach:19,vitality:20,recovery:21,blood:22,rest:18};
   var petals = ["","#983d23","#f19731","#ffdc54","#fffbd3"];
 
   function unit(c) {
@@ -67,10 +67,23 @@ var BattleUI = (function () {
     c.restore();
   }
 
-  function skill(c,s,sheet,quiet) {
+  // The marker follows collision coordinates, independent of sprite and mount offsets.
+  function foot(c,s) {
+    const p=s.player;
+    c.save();c.translate(Math.round(p.x-s.camera.x),Math.round(p.y-s.camera.y));
+    c.globalAlpha=s.bossSpawned || s.dash ? 1 : .78;
+    c.beginPath();c.arc(0,0,p.radius,0,circle);
+    c.lineWidth=4;c.strokeStyle="#20162e";c.stroke();
+    c.lineWidth=2;c.strokeStyle=s.dash?"#fff3a1":"#82ffe2";c.stroke();
+    c.fillStyle="#162438";disk(c,0,0,6);
+    c.fillStyle="#fffde0";disk(c,0,0,3);
+    c.restore();
+  }
+  function skill(c,s,sheet,quiet,extra) {
     var n=s.skillNotice, age=s.time-n.time;
     if(age>=1.9) return;
     var u=unit(c), h=c.canvas.height, y=h-34*u;
+    if(s.lesson && s.lesson.kind!=="lotus") y-=50*u;
     // Leave space when the lotus sits in the same corner.
     if(s.lotus && s.lotus.x-s.camera.x<248*u && s.lotus.y-s.camera.y>h-86*u) {
       y=Math.min(h-31*u,s.lotus.y-s.camera.y)-83*u;
@@ -86,10 +99,10 @@ var BattleUI = (function () {
     c.fillStyle=ink; c.fillRect(0,-22,end+46,44);
     c.fillStyle=n.color;
     c.fillRect(15,-15,30,30);
-    var emblem=window.SkillEmblems && window.SkillEmblems[n.id];
-    if(emblem) c.drawImage(emblem,16,-14,28,28);
-    else if(sheet.naturalWidth) {
-      var index=cells[n.id]||0, sw=sheet.naturalWidth/4, sh=sheet.naturalHeight/3;
+    var index=cells[n.id]||0;
+    if(index>=12){sheet=extra;index-=12;}
+    if(sheet && sheet.naturalWidth) {
+      var sw=sheet.naturalWidth/4, sh=sheet.naturalHeight/3;
       c.drawImage(sheet,index%4*sw,Math.floor(index/4)*sh,sw,sh,16,-14,28,28);
     }
     c.shadowColor="#10131c"; c.shadowBlur=3;
@@ -229,5 +242,5 @@ var BattleUI = (function () {
     caption(c,!f.amount?"护身":rounded?"−"+rounded:"0",tx,Math.round(ty),34,"#fff49c",ink);
     c.restore();
   }
-  return {lotus:lotus,skill:skill,bossCast:bossCast,parry:parry};
+  return {foot,lotus:lotus,skill:skill,bossCast:bossCast,parry:parry};
 })();

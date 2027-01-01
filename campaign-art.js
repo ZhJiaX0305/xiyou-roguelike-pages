@@ -57,7 +57,7 @@ function campaignArt(s,api){
       if(!e.boss && !dead && typeof MobDirections!=="undefined" &&
           MobDirections.draw(e,ctx,height,quiet)){
         ctx.restore();
-        api.health(x,y-(height+5)*scale,34*scale,e.hp/e.maxHp,"#75d3a5");
+        api.health(x,y-(height+5)*scale,34*scale,e.hp/e.maxHp,"#75d3a5",e);
         return;
       }
       if(e.boss && !dead && typeof BossDirections!=="undefined" &&
@@ -88,7 +88,7 @@ function campaignArt(s,api){
       }
       if(!dead&&e.hit>.09&&!quiet)spark(-10,-height*.5,10,"#ffe29a");
       ctx.restore();
-      if(!dead&&!e.boss)api.health(x,y-(height+5)*scale,34*scale,e.hp/e.maxHp,"#75d3a5");
+      if(!dead&&!e.boss)api.health(x,y-(height+5)*scale,34*scale,e.hp/e.maxHp,"#75d3a5",e);
     }
     return {ring,disc,path,spark,flame,seal,sprite};
 }

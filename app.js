@@ -83,6 +83,7 @@
   var ratImage = new Image(), vajraImage = new Image();
   var tangSheet = new Image(), wukongImage = new Image();
   var tangImage = new Image(); tangImage.src = "./assets/pixel/runtime/tang-sanzang.webp";
+  var extraSkillSheet = new Image(); extraSkillSheet.src = "./assets/pixel/skill-emblems.webp";
   var skillSheet = new Image(); skillSheet.src = "./assets/pixel/skill-icons-board.webp";
 
   var journeyNeedsFocus = true, journeyStops = [], journeyChapter = 0;
@@ -388,6 +389,8 @@
       return data.hardClears & (1<<i) ? clamp(Math.floor(Number(data.sky?.[i])||0),0,5) : 0;
     });
     var profile = { sky:sky, hardClears: (Number(data.hardClears) || 0) & 0x3ffff, training: trainingLevels(data.training), firstPrizesPaid: !!data.firstPrizesPaid, coins: Math.max(0, Math.floor(Number(data.coins) || 0)), wukong: !!data.wukong, whiteDragon: !!data.whiteDragon, bajie: !!data.bajie, windCleared: !!data.windCleared, shaseng: !!data.shaseng, templeCleared: !!data.templeCleared, boneCleared: !!data.boneCleared, starCleared: !!data.starCleared, lotusCleared: !!data.lotusCleared, lionCleared: !!data.lionCleared, flameCleared: !!data.flameCleared, riverCleared: !!data.riverCleared, ritualCleared: !!data.ritualCleared, iceCleared: !!data.iceCleared, oxCleared: !!data.oxCleared, springCleared: !!data.springCleared, venomCleared: !!data.venomCleared, emberCleared: !!data.emberCleared, companion: selectedCompanion(data), upgrades: data.upgrades || 0, luck: clamp(Math.floor(Number(data.luck) || 0), 0, 20), summonLevel: clamp(Math.floor(Number(data.summonLevel) || 0), 0, 50) };
+    profile.lotusSeen = data.lotusSeen === true;
+    profile.parrySeen = data.parrySeen === true;
     profile.trainingSpent = Number.isSafeInteger(data.trainingSpent) && data.trainingSpent >= 0
       ? data.trainingSpent : previousTrainingSpent(profile);
     if(window.DragonHorse) DragonHorse.restore(profile,data);
@@ -595,7 +598,7 @@
       '<article><b>困难模式</b><p>普通通关后在地图挑战困难。每局抽取两项劫难，暂停可查看，重试保留本局词条。第 1 分钟精英登场，第 2 分钟远程增援，第 3 分钟双精英，第 4 分钟出现 20 秒妖潮，最后 30 秒精英统领登场。</p><p>小怪气血提高 20%，精英提高 30%。统领的金币掉落翻倍。首领有 10 万气血，技能范围更大，伤害提高 20%，连招后落下劫印。精英首次召唤等待 12 秒，冷却 28 秒。首领气血降至 70% 时追击加速 15%，降至 35% 时进入绝境并解锁绝技。绝境沿用狂暴的冷却时间。每次转阶段短暂免伤。</p><p>劫印和绝技命中会造成劫伤。前五章的常规招式仅在绝境时附带劫伤，从五庄观起全程附带。受劫伤后 4 秒内无法回血，再受劫伤会额外增加气血上限 10% 的基础伤害，并刷新持续时间。踏云步反击可立即解除。复活不受影响。从白骨岭起，狂暴后首领还会施展双重劫印。先离开内圈，待内圈变青后折返，或直接冲出外圈。困难胜利时，本局总金币额外增加 80%，含章节加成。</p></article>' +
       '<article><b>五重天劫</b><p>困难通关后，点击地图上的「天劫」逐重挑战。每章单独记录最高重数，可随时重玩困难或已通关的重数。每重继承之前的机制。一至五重的首领技能范围均比基础值扩大 '+SKY_BOSS_RANGE_BONUS+'%，全屏招式的安全区相应缩小。天劫额外金币按本重奖励计算，与困难加成不叠加。疾行精英移速提高 30%，雷鸣精英召雷，铁甲精英减伤 30%。劫伤期间也无法通过升级回血。</p><p>一、二重为本章关卡图标添加铜饰、银饰。任意关通过三、四重，永久解锁金莲佛光、流光佛珠。五重通关获得本章降妖称号。十八关全部五重通关后，解锁「旃檀功德佛」称号与法相，另获「渡劫成圣」专属称号。外观自动生效，不改变属性。</p></article>' +
       '<article><b>自动选敌</b><p>首领战中，普攻、追魂、弹射和落印会先打能近身攻击唐僧的小怪。多只贴身时，先打气血最低的。解围后优先锁定射程内的首领，双王同时在射程内时先打较近的一位。首领离开普攻范围后，普攻会优先清理残血小怪。</p></article>' +
-      '<article><b>降妖破阵</b><p>首领战满 2 分钟后开始计数。每击杀 20 只小怪，扣除首领最大气血的 1%。护法和连锁爆炸的击杀也计入，双王共用一条血量，只扣一次。</p></article>';
+      '<article><b>降妖破阵</b><p>五行山普通模式首次通关前，首领战满 1 分钟后，每击杀 12 只小怪，悟空帮你打掉首领 3% 的最大气血。其他正式战斗满 2 分钟后，每击杀 20 只小怪，扣除首领最大气血的 1%。护法和连锁爆炸的击杀也计入，双王共用一条血量，只扣一次。</p></article>';
   }
   function chime(notes, length, volume) {
     const bus = globalThis.TangAudio?.chimeBus;
@@ -734,7 +737,7 @@
   function firstViewImages() {
     const scroll = $("journeyScroll");
     const bounds = scroll.getBoundingClientRect();
-    const images = [tangImage, skillSheet];
+    const images = [tangImage, skillSheet, extraSkillSheet];
     for (const image of scroll.querySelectorAll(".chapter-landmark")) {
       const rect = image.parentElement.getBoundingClientRect();
       if (rect.bottom <= bounds.top || rect.top >= bounds.bottom) continue;
@@ -1198,6 +1201,7 @@
       if(e.mutation==="铁甲")amount*=.7;
     }
     if (e.boss && state.challenge) return state.challenge.hit(e,amount);
+    if (amount>0 && !e.boss && !e.elite && !e.ranged) e.barUntil=state.time+1.1;
     e.hp-=amount;
     return amount;
   }
@@ -1205,6 +1209,7 @@
     var boss = state.enemies.find(function(e){return e.boss && !e.dead;});
     if (!boss || !state.dash || !state.dash.countered) return;
     state.dash.countered = false; state.counters++;
+    if (state.lesson?.kind==="parry") state.lesson=null;
     if(state.challenge) state.challenge.woundedUntil=0;
     var amount = Math.round(boss.maxHp * .03);
     amount=dealDamage(boss,amount); boss.hit = .25;
@@ -1228,6 +1233,10 @@
       state.paths?.place(state.lotus,p,Math.min(130,len*.75),{
         left:65,right:state.world.width-65,top:95,bottom:state.world.height-65
       },true);
+      if (!state.practice && !meta.lotusSeen) {
+        meta.lotusSeen = true;
+        state.lesson = {kind:"lotus", text:"靠近金莲，吸取全场经验，攻击 +15%", until:state.time+6};
+      }
       globalThis.TangAudio?.play("lotus");
     }
     var flower = state.lotus;
@@ -1235,6 +1244,7 @@
     flower.left -= dt;
     if (flower.left <= 0) { state.lotus = null; return; }
     if (dist(p,flower) <= 45) {
+      if (state.lesson?.kind==="lotus") state.lesson=null;
       state.lotus = null; state.flowers++; p.damage *= 1.15;
       attractAll(); globalThis.TangAudio?.play("unlock");
       popup("金莲 · 攻击 +15%",p.x,p.y-60,"#fff29e");
@@ -1366,6 +1376,7 @@
     if (state && state.coinFlight) state.coinFlight.clear();
     hide(menu); hide(result); hide(levelup); hide($("skillsModal")); hide($("pauseOverlay")); hide($("bossBanner")); hide($("bossTrack")); show(game);
     state = { rank:rank, practice:!!practice, chapter: chapter, hard:!!hard, build:[], dash:null, dashCD:0, echoes:[], nextLotus:30, flowers:0, lotus:null, rerolls:2, counters:0, companion: selectedCompanion(meta), running: true, paused: false, inspecting: false, luck: meta.luck || 0, time: 0, stage: 0, spawnTimer: 0, spawnCount: 0, hostileShots: [], nextAim: 0, eliteCall: null, attackTimer: 0, soulTimer: 0, soulSequence: 0, sutraTimer: 0, staffTimer: 0, robeTimer: 0, bossSpawned: false, bossDeaths: [], mobDeaths: [], slamImpacts: [], staffSwipes: [], blastBursts: [], sutraSeals: [], waterSplashes: [], shake: null, bossDefeated: false, bossEffects: [], bossBannerRemaining: 0, hurtTimer: 0, wukongFx: 0, summon: null, summonDuration: summonDuration(meta.summonLevel), runCoins: 0, coins: coinLedger(), kills: 0, world: { width: 2200, height: 1800 }, camera: { x: 740, y: 620 }, particles: [], bullets: [], gems: [], enemies: [], popups: [], player: { facing:0, walkDistance:0, frame:0, x: 1100, y: 900, radius: 20, hp: 100, maxHp: 100, damage: 20, range: 120, speed: 1.8, attackRate: 1, cooldown: 1, pickup: 78, xp: 0, xpNeed: 14, level: 1, xpRate: 1, projectileSpeed: 9, projectiles: 1, spread: 0.12, armor: 0, regen: 0, lifesteal: 0, bounces: 0, focusTarget: null, focusStacks: 0, merit: meta.wukong ? 0 : 0, meritRate: 1, summonReady: meta.wukong, summoned: false, skills: {}, skillPower: {}, skillHistory: {}, pierce: 0 } };
+    state.firstMountain = chapter===1 && !meta.wukong && !hard && !practice;
     state.paths=tileScenes[chapter]?.art?.paths;
     state.wall=tileScenes[chapter]?.art?.wall;
     state.honor=Math.max.apply(null,meta.sky);
@@ -1459,11 +1470,16 @@
       globalThis.TangAudio?.setScene("rush", state.chapter);
     }
     if (state.skillNotice && state.time-state.skillNotice.time >= 1.9) state.skillNotice = null;
+    if (state.lesson && state.time >= state.lesson.until) state.lesson = null;
     state.hurtTimer = Math.max(0, (state.hurtTimer || 0) - dt);
     if (state.reviveGuard) state.reviveGuard = Math.max(0, state.reviveGuard - dt);
     if (state.bossBannerRemaining > 0) {
       state.bossBannerRemaining = Math.max(0, state.bossBannerRemaining - dt);
       if (!state.bossBannerRemaining) hide($("bossBanner"));
+    }
+    if (state.firstMountain && state.formation && previousTime < state.formation.start+state.formation.delay &&
+        state.time >= state.formation.start+state.formation.delay) {
+      state.lesson = {kind:"seal",text:"悟空：师父，每清 12 只，俺来破阵！",until:state.time+3.5};
     }
     if (state.time >= STAGE_DURATION && !state.bossSpawned) { $("toast").classList.remove("show"); spawnBoss();}
     var previousStage = state.stage;
@@ -1914,7 +1930,9 @@
     var bossHP = state.hard ? state.challenge.config.hp : 50000;
     const chaseFactor = 1.10;
     const baseSpeed = newer ? newer.bossSpeed : pig ? 1.11 : water ? .72 : 1.18;
-    state.formation = { start:state.time, count:0, hits:0, lastHit:null };
+    const intro=state.firstMountain;
+    state.formation = { start:state.time, count:0, hits:0, lastHit:null,
+      delay:intro ? 60 : BREAK_DELAY, every:intro ? 12 : BREAK_EVERY, fraction:intro ? .03 : BREAK_FRACTION };
     globalThis.TangAudio?.setScene("boss", state.chapter);
     globalThis.TangAudio?.play("boss");
     // Scale the attack footprint, leaving cast timing, movement and contact damage alone.
@@ -1935,6 +1953,9 @@
     if (state.challenge) state.challenge.bind(leader);
     state.fury=globalThis.BossFury?.create(state,leader,faceBoss,damagePlayer);
     $("bossBanner").innerHTML = newer ? (newer.openingBoss || newer.boss) + (state.chapter === 6 ? "邀战" : "现身") + "<br><small>" + newer.warning + "</small>" : pig ? "猪刚鬣现身<br><small>绕开钉耙横扫 · 侧闪三道飞耙</small>" : water ? "水府妖将降临<br><small>躲避水弹 · 离开涡流预警</small>" : "镇山金刚降临<br><small>远离砸地区域 · 避开冲锋路径</small>";
+    if (intro && !meta.parrySeen) {
+      $("bossBanner").innerHTML="镇山金刚降临<br><small>踏云步无敌 1 秒，挡下撼地可反击</small>";
+    }
     show($("bossBanner"));
   }
   function damageText(amount, minus = "-") {
@@ -2044,6 +2065,10 @@
     if (kind === "roots") { effect.x = p.x - 180; effect.y = p.y - 45; effect.radius = 32; effect.duration = .6; effect.damage = 22; }
     if (kind === "rakeSweep") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.radius = 190; effect.arc = Math.PI * .85; effect.duration = .55; effect.damage = 30; }
     if (kind === "rakeCast") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.length = 420; effect.duration = .1; }
+    if (kind==="slam" && state.firstMountain && !meta.parrySeen && !state.dashCD && !state.counters) {
+      meta.parrySeen=true;
+      state.lesson={kind:"parry",text:"撼地将落！用踏云步迎击，挡下可反击",until:state.time+duration};
+    }
     if (kind === "slam") { effect.x = e.x; effect.y = e.y; effect.radius = 150; effect.damage = 28; }
     if (kind === "charge") {
       effect.x = e.x; effect.y = e.y; effect.dx = Math.cos(angle); effect.dy = Math.sin(angle);
@@ -2428,19 +2453,19 @@
   }
   function countForFormation() {
     var f = state.formation;
-    if (!f || state.bossDefeated || bossElapsed() < BREAK_DELAY) return;
+    if (!f || state.bossDefeated || bossElapsed() < f.delay) return;
     state.hudNext = 0;
-    if (++f.count < BREAK_EVERY) return;
+    if (++f.count < f.every) return;
     f.count = 0;
     // Both kings expose the same HP pool. Apply the hit to just one body.
     var boss = state.enemies.find(function (e) { return e.boss && !e.dead && e.hp > 0; });
     if (!boss) return;
-    var damage = boss.maxHp * BREAK_FRACTION;
+    var damage = boss.maxHp * f.fraction;
     damage=dealDamage(boss,damage,true);
     boss.hp=Math.max(0,boss.hp);
     f.hits++;
     f.lastHit = {time:state.time, x:boss.x, y:boss.y-boss.radius, damage:damage};
-    popup(damage ? "降妖破阵 " + damageText(damage,"−") : "破阵 · 护身",boss.x,boss.y-125,"#a1ffde");
+    popup(damage ? (state.firstMountain ? "悟空破阵 " : "降妖破阵 ") + damageText(damage,"−") : "破阵 · 护身",boss.x,boss.y-125,"#a1ffde");
     chime([659,988,1318],.32);
     if (boss.hp <= 0) killEnemy(boss);
   }
@@ -2968,6 +2993,12 @@
     var text = crit ? "暴击 " + damageText(amount,"−") : damageText(amount);
     var top = state.camera ? state.camera.y + 60 : -Infinity;
     var base = Math.max(top, e.y - (state.sceneArt ? (e.boss ? 165 : 76) : e.radius + 8));
+    // Keep the full hit log. Compact only overlapping non-critical mob labels at draw time.
+    const groupable=!crit && !e.boss && !e.elite;
+    function showDamage(x,y) {
+      const label=popup(text,x,y,color,crit);
+      if(groupable)label.hit={x:e.x,y:base,amount};
+    }
     // Stack hits above the same target before using space to either side.
     var gap = damageWidth(text,crit);
     var step = crit ? 34 : 25;
@@ -2982,14 +3013,16 @@
         if (!state.popups.some(function (p) {
           return Math.abs(p.y-y) < (crit || p.crit ? 32 : 24) &&
             Math.abs(p.x-x) < (gap + damageWidth(p.text,p.crit)) / 2;
-        })) return popup(text,x,y,color,crit);
+        })) return showDamage(x,y);
       }
     }
-    popup(text,clamp(e.x,left,right),base,color,crit);
+    showDamage(clamp(e.x,left,right),base);
   }
   function popup(text, x, y, color, crit) {
     // updatePopups expires each hit independently, even during large area attacks.
-    state.popups.push({text:text,x:x,y:y,life:.7,color:color,crit:!!crit});
+    const label={text:text,x:x,y:y,life:.7,color:color,crit:!!crit};
+    state.popups.push(label);
+    return label;
   }
   function windBurst(x,y,count) {
     if (quietMotion) return;
@@ -3021,6 +3054,10 @@
   function updateHUD() {
     if (!state) return;
     var p = state.player;
+    const lesson=state.lesson;
+    setLabel("battleLesson",lesson ? lesson.text : "");
+    $("battleLesson").classList.toggle("low",!!lesson && lesson.kind!=="lotus");
+    $("dashBtn").classList.toggle("parry-now",lesson?.kind==="parry" && !state.dashCD);
     setLabel("pauseBtn",state.paused ? "继续" : "暂停");
     setLabel("timerLabel",state.bossSpawned ? "首领战 " + formatTime(bossElapsed()) : formatTime(state.time) + " / 05:00");
     $("stageProgress").style.width = Math.min(100,state.time/STAGE_DURATION*100)+"%";
@@ -3052,7 +3089,7 @@
     game.classList.toggle("skill-notice",!!state.skillNotice);
     game.classList.toggle("steered",!!state.hasSteered);
     $("eventLine").classList.toggle("hidden",!state.lotus);
-    if (state.lotus) setLabel("eventLine","金莲可拾取，攻击 +15%，剩余 "+Math.ceil(state.lotus.left)+" 秒");
+    if (state.lotus) setLabel("eventLine","靠近金莲吸取全场经验，攻击 +15%，剩余 "+Math.ceil(state.lotus.left)+" 秒");
     var boss = state.bossSpawned && state.enemies.find(function(e){return e.boss && !e.dead;});
     if(state.sceneArt) game.classList.toggle("practice",!!state.practice);
     if (state.showBossTrack !== !!boss) {
@@ -3064,13 +3101,13 @@
     if (boss) {
       var f = state.formation;
       if (f) {
-        var wait = Math.ceil(BREAK_DELAY - bossElapsed());
+        var wait = Math.ceil(f.delay - bossElapsed());
         var flash = f.lastHit && state.time-f.lastHit.time < 1.25;
-        setLabel("formationCount",wait>0 ? formatTime(wait)+" 后开启" : f.count+" / "+BREAK_EVERY);
-        setLabel("formationInfo",flash ? "破阵 "+damageText(f.lastHit.damage,"−") : "每 "+BREAK_EVERY+" 只 −1%");
+        setLabel("formationCount",wait>0 ? formatTime(wait)+" 后开启" : f.count+" / "+f.every);
+        setLabel("formationInfo",flash ? "破阵 "+damageText(f.lastHit.damage,"−") : "每 "+f.every+" 只 −"+num(f.fraction*100)+"%");
         $("formationTrack").classList.toggle("waiting",wait>0);
         $("formationTrack").classList.toggle("struck",!!flash);
-        $("formationFill").style.width = (f.count/BREAK_EVERY*100)+"%";
+        $("formationFill").style.width = (f.count/f.every*100)+"%";
       }
       var challenge=state.challenge, gate=state.eliteCall?.gate;
       var name=boss.type, status=challenge?.label();
@@ -3118,6 +3155,7 @@
     if(state.ridge){
       ctx.save();ctx.beginPath();ctx.rect(-16,state.ridge,w+32,h);ctx.clip();
     }
+    SkillCues.beginEdges(ctx);
     if (state.volume) state.volume.shadow(); drawSlamGround(); drawBossEffects(); drawStaffSwipes(true); drawBlastBursts(true); drawSutraSeals(true); state.gems.forEach(drawGem); if(state.ridge)ctx.restore();
     if(state.challenge && !state.bossDefeated) window.HardMode.draw(state,ctx,quietMotion,drawRakeHead);
     if(state.doomSeal) drawDoomSeal(state.doomSeal);
@@ -3168,7 +3206,9 @@
       }
       ctx.restore();
     }
-    state.popups.forEach(drawPopup);
+    SkillCues.drawEdges(ctx);
+    BattleUI.foot(ctx,state);
+    drawPopups();
     if (state.bossSpawned && !state.bossDefeated) {
       for (const e of state.enemies) {
         if (e.boss && !e.dead) BattleUI.bossCast(ctx,state,e,bossHeight(e)*BossDirections.castHeight(e));
@@ -3177,7 +3217,7 @@
     if (state.parry) BattleUI.parry(ctx,state,quietMotion);
     ctx.restore();
     if (state.lotus) BattleUI.lotus(ctx,state,quietMotion);
-    if (state.skillNotice) BattleUI.skill(ctx,state,skillSheet,quietMotion);
+    if (state.skillNotice) BattleUI.skill(ctx,state,skillSheet,quietMotion,extraSkillSheet);
     if (state.hurtTimer > .18 && !quietMotion) {
       ctx.fillStyle = "rgba(238,53,33," + (state.hurtTimer-.18) + ")";
       ctx.fillRect(0,0,w,7); ctx.fillRect(0,h-7,w,7);ctx.fillRect(0,0,7,h);ctx.fillRect(w-7,0,7,h);
@@ -4455,7 +4495,8 @@
     });
   }
 
-  function drawPixelHealthBar(x, y, width, ratio, color) {
+  function drawPixelHealthBar(x, y, width, ratio, color, mob) {
+    if (mob && (ratio>=1 || (ratio>.3 && !(state.time<mob.barUntil)))) return;
     var segments = 8, gap = 1, padding = 2;
     // Keep two pixels per segment even for distant enemies, then distribute all remainder pixels.
     var outerWidth = Math.max(27, Math.round(width)), innerWidth = outerWidth - padding * 2;
@@ -4501,7 +4542,7 @@
       ctx.shadowColor="#ffcc80aa";ctx.shadowOffsetX=-1;ctx.shadowOffsetY=-1;
     }
     var drawn = BossAnimation.draw(e, ctx, height, quietMotion); ctx.restore();
-    if (drawn && !e.mobDeath) drawPixelHealthBar(sx, sy - (height + 5) * scale, 34 * scale, e.hp / e.maxHp, "#75d3a5");
+    if (drawn && !e.mobDeath) drawPixelHealthBar(sx, sy - (height + 5) * scale, 34 * scale, e.hp / e.maxHp, "#75d3a5", e);
     return drawn;
   }
   function drawVillageMob(e) {
@@ -4510,7 +4551,7 @@
     ctx.save(); ctx.translate(sx, sy); ctx.scale(scale, scale);
     ctx.fillStyle = "rgba(20,12,16,.32)"; ctx.beginPath(); ctx.ellipse(0, 2, 20, 5, 0, 0, Math.PI * 2); ctx.fill();
     var drawn = BossAnimation.draw(e, ctx, 56, quietMotion); ctx.restore();
-    if (drawn && !e.mobDeath) drawPixelHealthBar(sx, sy - 62 * scale, 34 * scale, e.hp / e.maxHp, "#75d3a5");
+    if (drawn && !e.mobDeath) drawPixelHealthBar(sx, sy - 62 * scale, 34 * scale, e.hp / e.maxHp, "#75d3a5", e);
     return drawn;
   }
   function drawEnemy(e) {
@@ -4552,7 +4593,7 @@
     if (!e.boss && (e.atlasKind || e.type === "山鼠妖" || e.type === "水鬼") && drawDetailedMob(e)) return;
     if (e.type === "巡庄野猪妖" && drawVillageMob(e)) return;
     if (e.boss && typeof BossAnimation !== "undefined" && drawAnimatedBoss(e)) return;
-    var sx = screenX(e.x), sy = screenY(e.y), sc = depthScale(e.y), walk = Math.floor(state.time * (3.5 + e.speed * 2) + e.animSeed) % 2, bob = e.boss ? walk * .8 : walk * 1.2; if (sx < -120 || sx > canvas.width + 120 || sy < -140 || sy > canvas.height + 140) return; ctx.save(); ctx.translate(sx, sy - bob); ctx.scale(sc * (walk ? .97 : 1.02), sc); ctx.globalAlpha = e.hit > 0 ? .55 : 1; ctx.fillStyle = "rgba(15,10,18,.35)"; ctx.save(); ctx.scale(walk ? .97 : 1.01, 1); ctx.beginPath(); ctx.ellipse(0, e.radius * .82 + bob, e.radius * 1.15, e.radius * .32, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); var imageSize = e.boss ? 170 : (e.type === "石甲力士" ? 74 : 60); var monsterImage = e.boss ? (e.chapter === 2 ? waterBossImage : vajraImage) : (e.type === "水鬼" ? waterGhostImage : ratImage); if (monsterImage.complete && monsterImage.naturalWidth) { ctx.drawImage(monsterImage, -imageSize * .5, -imageSize * .68, imageSize, imageSize); } else { ctx.fillStyle = e.boss ? "#9f5c4f" : (e.type === "山鼠妖" ? "#a66e55" : "#4e8d6b"); ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); drawPixelHealthBar(sx, sy - imageSize * .68 * sc - 8, e.boss ? 64 : 30 * sc, Math.max(0, e.hp / e.maxHp), e.boss ? "#ef5b42" : "#75d3a5"); }
+    var sx = screenX(e.x), sy = screenY(e.y), sc = depthScale(e.y), walk = Math.floor(state.time * (3.5 + e.speed * 2) + e.animSeed) % 2, bob = e.boss ? walk * .8 : walk * 1.2; if (sx < -120 || sx > canvas.width + 120 || sy < -140 || sy > canvas.height + 140) return; ctx.save(); ctx.translate(sx, sy - bob); ctx.scale(sc * (walk ? .97 : 1.02), sc); ctx.globalAlpha = e.hit > 0 ? .55 : 1; ctx.fillStyle = "rgba(15,10,18,.35)"; ctx.save(); ctx.scale(walk ? .97 : 1.01, 1); ctx.beginPath(); ctx.ellipse(0, e.radius * .82 + bob, e.radius * 1.15, e.radius * .32, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); var imageSize = e.boss ? 170 : (e.type === "石甲力士" ? 74 : 60); var monsterImage = e.boss ? (e.chapter === 2 ? waterBossImage : vajraImage) : (e.type === "水鬼" ? waterGhostImage : ratImage); if (monsterImage.complete && monsterImage.naturalWidth) { ctx.drawImage(monsterImage, -imageSize * .5, -imageSize * .68, imageSize, imageSize); } else { ctx.fillStyle = e.boss ? "#9f5c4f" : (e.type === "山鼠妖" ? "#a66e55" : "#4e8d6b"); ctx.beginPath(); ctx.arc(0, 0, e.radius, 0, Math.PI * 2); ctx.fill(); } ctx.restore(); drawPixelHealthBar(sx, sy - imageSize * .68 * sc - 8, e.boss ? 64 : 30 * sc, Math.max(0, e.hp / e.maxHp), e.boss ? "#ef5b42" : "#75d3a5", e.boss ? null : e); }
 
   function drawBullet(b) {
     if(state.ridge && screenY(b.y)<state.ridge)return;
@@ -4628,17 +4669,49 @@
     ctx.save();
     ctx.translate(Math.round(screenX(hit.x)),Math.round(screenY(hit.y)));
     ctx.globalAlpha = 1-t*t;
+    if (state.firstMountain) {
+      ctx.save();
+      ctx.rotate(-.48);
+      ctx.translate(0,-Math.round(60*Math.max(0,1-t*6)));
+      ctx.fillStyle="#411732";ctx.fillRect(-9,-115,18,124);
+      ctx.fillStyle="#cc3425";ctx.fillRect(-6,-112,12,118);
+      ctx.fillStyle="#ff8a46";ctx.fillRect(-4,-112,3,118);
+      for (const y of [-112,-18]) {
+        ctx.fillStyle="#ffae28";ctx.fillRect(-8,y,16,24);
+        ctx.fillStyle="#fff4a6";ctx.fillRect(-5,y,4,24);
+        ctx.fillStyle="#9b4221";ctx.fillRect(-8,y+11,16,3);
+      }
+      ctx.restore();
+    }
     for (var j=0; j<12; j++) {
       var a = j*Math.PI/6 + t*.45, r = 28+82*t;
       sparkle(Math.cos(a)*r,Math.sin(a)*r,j%3 ? 6 : 13,j%3 ? "#78ffe3" : "#ffedaa");
     }
     ctx.restore();
   }
+  function drawPopups() {
+    const crowded=state.popups.length>=8;
+    const groups=[];
+    for(const p of state.popups){
+      if(!p.hit)continue;
+      if(!crowded){drawPopup(p);continue;}
+      const h=p.hit;
+      const group=groups.find(g=>Math.abs(g.hit.x-h.x)<76 && Math.abs(g.hit.y-h.y)<48 && Math.abs(g.life-p.life)<.18);
+      if(!group)groups.push({...p,total:h.amount});
+      else {
+        group.total+=h.amount;
+        group.text="合计 "+damageText(group.total);
+      }
+    }
+    groups.forEach(drawPopup);
+    for(const p of state.popups)if(!p.hit && p.color!=="#ef5b42")drawPopup(p);
+    for(const p of state.popups)if(p.color==="#ef5b42")drawPopup(p);
+  }
   function drawPopup(p) {
     var x = Math.round(screenX(p.x)), y = Math.round(screenY(p.y));
     ctx.save(); ctx.globalAlpha = Math.min(1,Math.max(0,p.life*3));
     var size = state.sceneArt ? 21 : 18;
-    if (p.crit) size = Math.round(size * 4 / 3);
+    if (p.crit || p.color==="#ef5b42") size = Math.round(size * 4 / 3);
     ctx.font="bold " + size + "px " +'"PingFang SC","Microsoft YaHei","Heiti SC","Songti SC",sans-serif'; ctx.textAlign="center";
     if(state.sceneArt){ctx.lineWidth=4;ctx.strokeStyle="#381524";ctx.strokeText(p.text,x,y);}
     ctx.fillStyle="#28172b"; ctx.fillText(p.text,x+1,y+2); ctx.fillStyle=p.color; ctx.fillText(p.text,x,y); ctx.restore();
@@ -4759,6 +4832,15 @@
     $("resultStamp").textContent = win ? (state.chapter === 6 ? "化解误会" : "功德圆满") : "暂退一步";
     $("resultTitle").textContent = win ? (newer ? newer.ending : state.chapter === 3 ? "猪八戒，归队。" : state.chapter === 2 ? "白龙出水，加入取经。" : "孙悟空，归队。") : (newer ? newer.name : state.chapter === 3 ? "高老庄" : state.chapter === 2 ? "鹰愁涧" : "五行山") + "还没打穿。";
     $("resultCopy").textContent = win ? (newer ? newer.story : state.chapter === 3 ? "猪刚鬣收起九齿钉耙，拜入唐僧门下。猪八戒已解锁，可在首页选择助战护法。" : state.chapter === 2 ? "水府妖将败退，白龙现出真身，化作白龙马随唐僧西行。高老庄已开放。" : "唐僧揭下金字，悟空从山中一跃而出。悟空说：‘师父，您这拳脚比经文先到。’") : "别急着念经，先把气血和技能构筑再练一轮。";
+    if (!win && state.firstMountain) {
+      if (state.time>=30 && state.flowers<2)
+        $("resultCopy").textContent="下次追着金莲走，靠近就能收全场经验，每朵还加 15% 攻击。";
+      else if (state.bossSpawned && !state.counters)
+        $("resultCopy").textContent="撼地落下前向圈内踏云，无敌时挡下这一击，可反击 1500 点。";
+      else if (state.bossSpawned)
+        $("resultCopy").textContent="首领战满 1 分钟后，试着边躲边清怪。每降伏 12 只，悟空就帮你破阵一次。";
+      else $("resultCopy").textContent="别等鼠群合围。朝空地用踏云步冲出去，能避开 1 秒伤害。";
+    }
     var landmark = $("chapter"+state.chapter+"Node");
     if (landmark.querySelector) {
       const icon = landmark.querySelector("img");

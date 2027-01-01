@@ -2,6 +2,11 @@
 function SkillCues(c,quiet,impactOpacity) {
   "use strict";
   const tau=2*Math.PI, unit=x=>Math.max(0,Math.min(1,x));
+  // Reuse the exact locked path above the actors, without repainting the fill.
+  function edge(trace,hot,track=false){
+    if(c!==SkillCues.fieldContext)return;
+    SkillCues.edges.push({matrix:c.getTransform(),trace,hot,track});
+  }
   function stroke(color,width){
     c.strokeStyle=color;c.lineWidth=width;c.stroke();
   }
@@ -32,6 +37,7 @@ function SkillCues(c,quiet,impactOpacity) {
       arrow(p.x,p.y,Math.atan2(p.y-q.y,p.x-q.x),hot);
     }
     c.save();c.lineJoin="round";c.lineCap="round";
+    edge(()=>trace(1),u>.78,true);
     trace(1);stroke("#96152d4d",2*r);
     stroke("#511a2c",5);stroke("#d64325",3);
     c.setLineDash([2,12]);stroke("#ffbc73",3);c.setLineDash([]);
@@ -75,11 +81,15 @@ function SkillCues(c,quiet,impactOpacity) {
   function lane(q,a,len,r,t,delay,round=true){
     if(t>=.31)return;
     c.save();c.translate(q.x,q.y);c.rotate(a);c.lineJoin="round";
-    c.beginPath();
-    if(round){
-      c.arc(len,0,r,-Math.PI/2,Math.PI/2);c.arc(0,0,r,Math.PI/2,Math.PI*1.5);
-    }else c.rect(0,-r,len,r*2);
-    c.closePath();
+    function trace(){
+      c.beginPath();
+      if(round){
+        c.arc(len,0,r,-Math.PI/2,Math.PI/2);c.arc(0,0,r,Math.PI/2,Math.PI*1.5);
+      }else c.rect(0,-r,len,r*2);
+      c.closePath();
+    }
+    trace();
+    if(t<0)edge(trace,t>-.23);
     paint(t,delay,(u,hot)=>{
       // A stationary pair of borders closes across the whole lane at once.
       const gap=(r-3)*(1-u);
@@ -107,14 +117,18 @@ function SkillCues(c,quiet,impactOpacity) {
   function area(q,r,t,delay,inner=0,angle=0,half=Math.PI){
     if(t>=.31)return;
     c.save();c.translate(q.x,q.y);c.rotate(angle);c.lineJoin="round";
-    c.beginPath();
-    if(half<Math.PI)c.moveTo(inner*Math.cos(half),-inner*Math.sin(half));
-    c.arc(0,0,r,-half,half);
-    if(inner){
-      if(half===Math.PI)c.moveTo(-inner,0);
-      c.arc(0,0,inner,half,-half,true);
+    function trace(){
+      c.beginPath();
+      if(half<Math.PI)c.moveTo(inner*Math.cos(half),-inner*Math.sin(half));
+      c.arc(0,0,r,-half,half);
+      if(inner){
+        if(half===Math.PI)c.moveTo(-inner,0);
+        c.arc(0,0,inner,half,-half,true);
+      }
+      c.closePath();
     }
-    c.closePath();
+    trace();
+    if(t<0)edge(trace,t>-.23);
     paint(t,delay,(u,hot)=>{
       const band=r-inner;
       if(band>21){
@@ -174,6 +188,28 @@ function SkillCues(c,quiet,impactOpacity) {
   }
   return {track,flight,lane,area,field,wave};
 }
+
+// Only the ground pass queues outlines. Older WebViews keep the original floor cues.
+SkillCues.edges=[];
+SkillCues.beginEdges=function(c){
+  SkillCues.edges.length=0;
+  SkillCues.fieldContext=typeof c.getTransform==="function" ? c : null;
+};
+SkillCues.drawEdges=function(c){
+  SkillCues.fieldContext=null;
+  if(!SkillCues.edges.length)return;
+  c.save();
+  c.lineJoin="round";
+  for(const {matrix:m,trace,hot,track} of SkillCues.edges){
+    c.setTransform(m.a,m.b,m.c,m.d,m.e,m.f);
+    trace();
+    c.setLineDash(track ? [5,11] : []);
+    c.strokeStyle="#49182bbd";c.lineWidth=5;c.stroke();
+    c.strokeStyle=hot ? "#fff4b9" : "#ff9959df";c.lineWidth=2.5;c.stroke();
+  }
+  c.restore();
+  SkillCues.edges.length=0;
+};
 
 // Small material sprites for regular boss attacks. One cached bitmap per
 // design, with the heavy edge, lit face and two-tone shadows of the actors.
