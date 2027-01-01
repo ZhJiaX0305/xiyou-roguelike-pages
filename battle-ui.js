@@ -225,7 +225,8 @@ var BattleUI = (function () {
     let ty=clamp(by-(quiet?20:56*t),30,h-30);
     if(Math.abs(cx-tx)<158 && Math.abs(cy-ty)<52)ty=cy<90?cy+57:cy-57;
     c.save(); c.globalAlpha=clamp((1-t)*4,0,1);
-    caption(c,f.amount?"−"+f.amount:"护身",tx,Math.round(ty),34,"#fff49c",ink);
+    const rounded=Math.round(f.amount);
+    caption(c,!f.amount?"护身":rounded?"−"+rounded:"0",tx,Math.round(ty),34,"#fff49c",ink);
     c.restore();
   }
   return {lotus:lotus,skill:skill,bossCast:bossCast,parry:parry};

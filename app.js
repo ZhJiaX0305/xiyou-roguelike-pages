@@ -1209,7 +1209,7 @@
     var amount = Math.round(boss.maxHp * .03);
     amount=dealDamage(boss,amount); boss.hit = .25;
     // Capture the two impact points before a lethal hit removes the boss.
-    state.parry = {age:0, amount:Math.round(amount), x:state.player.x, y:state.player.y-33,
+    state.parry = {age:0, amount:amount, x:state.player.x, y:state.player.y-33,
       targetX:boss.x, targetY:boss.y-bossHeight(boss)*.48};
     globalThis.TangAudio?.play("parry");
     if (boss.hp <= 0) killEnemy(boss);
@@ -1937,6 +1937,10 @@
     $("bossBanner").innerHTML = newer ? (newer.openingBoss || newer.boss) + (state.chapter === 6 ? "邀战" : "现身") + "<br><small>" + newer.warning + "</small>" : pig ? "猪刚鬣现身<br><small>绕开钉耙横扫 · 侧闪三道飞耙</small>" : water ? "水府妖将降临<br><small>躲避水弹 · 离开涡流预警</small>" : "镇山金刚降临<br><small>远离砸地区域 · 避开冲锋路径</small>";
     show($("bossBanner"));
   }
+  function damageText(amount, minus = "-") {
+    var rounded = Math.round(amount);
+    return rounded ? minus + rounded : "0";
+  }
   function damagePlayer(amount, skill, seal, bossContact) {
     if (state.dash) {
       if (skill && !state.dash.used) { state.dash.countered = true; state.dash.used = true; }
@@ -1962,7 +1966,7 @@
     var damage = Math.max(1, (amount - p.armor) * reduction * (protectedBySha ? .5 : 1));
     globalThis.TangAudio?.play("hurt");
     state.player.hp -= damage; state.hurtTimer = .45; state.hudNext = 0;
-    popup("-" + num(damage), p.x, p.y - (state.sceneArt?89:30), "#ef5b42");
+    popup(damageText(damage), p.x, p.y - (state.sceneArt?89:30), "#ef5b42");
     if (p.hp <= 0 && state.reviveReady) {
       state.reviveReady = false;
       p.hp = p.maxHp * .3;
@@ -2436,7 +2440,7 @@
     boss.hp=Math.max(0,boss.hp);
     f.hits++;
     f.lastHit = {time:state.time, x:boss.x, y:boss.y-boss.radius, damage:damage};
-    popup(damage ? "降妖破阵 −" + num(damage) : "破阵 · 护身",boss.x,boss.y-125,"#a1ffde");
+    popup(damage ? "降妖破阵 " + damageText(damage,"−") : "破阵 · 护身",boss.x,boss.y-125,"#a1ffde");
     chime([659,988,1318],.32);
     if (boss.hp <= 0) killEnemy(boss);
   }
@@ -2961,7 +2965,7 @@
   function damageWidth(text, crit) { return crit ? 16 * text.length + 20 : 60; }
   function damagePopup(e, amount, crit, color) {
     if (!(amount > 0)) return;
-    var text = (crit ? "暴击 −" : "-") + (Math.round(amount) || num(amount));
+    var text = crit ? "暴击 " + damageText(amount,"−") : damageText(amount);
     var top = state.camera ? state.camera.y + 60 : -Infinity;
     var base = Math.max(top, e.y - (state.sceneArt ? (e.boss ? 165 : 76) : e.radius + 8));
     // Stack hits above the same target before using space to either side.
@@ -3063,7 +3067,7 @@
         var wait = Math.ceil(BREAK_DELAY - bossElapsed());
         var flash = f.lastHit && state.time-f.lastHit.time < 1.25;
         setLabel("formationCount",wait>0 ? formatTime(wait)+" 后开启" : f.count+" / "+BREAK_EVERY);
-        setLabel("formationInfo",flash ? "破阵 −"+num(f.lastHit.damage) : "每 "+BREAK_EVERY+" 只 −1%");
+        setLabel("formationInfo",flash ? "破阵 "+damageText(f.lastHit.damage,"−") : "每 "+BREAK_EVERY+" 只 −1%");
         $("formationTrack").classList.toggle("waiting",wait>0);
         $("formationTrack").classList.toggle("struck",!!flash);
         $("formationFill").style.width = (f.count/BREAK_EVERY*100)+"%";
