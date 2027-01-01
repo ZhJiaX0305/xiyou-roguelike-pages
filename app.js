@@ -1328,7 +1328,7 @@
     if (p.hp <= 0 || p.hp >= p.maxHp || !healingRate()) return;
     var before = p.hp;
     p.hp = Math.min(p.maxHp,p.hp + amount * healingRate());
-    popup("+" + num(p.hp-before),p.x,p.y-73,"#8dffb0");
+    popup("+" + Math.round(p.hp-before),p.x,p.y-73,"#8dffb0");
   }
   function trainedHit(damage, skill) {
     var t = state.training;
