@@ -148,7 +148,10 @@ var SecondVolume = (function () {
     function strike(m,inside,damage) {
       if(m.fired)return;
       m.fired=true;
-      if(inside) hurt(damage,true);
+      if(inside) {
+        const hints=["横移离开白骨夫人的竖向攻击带","连续移动，别走回骨刺上","移入缺月的安全带","等第二道交叉线落下再回身","引葫芦对准银角，锁定后侧闪","把雷引向金角，锁定后跑开"];
+        hurt(damage,true,false,false,{name:names[fx.index],hint:hints[fx.index]});
+      }
       chime([147,98],.18,.035);
     }
     function tickSkill(dt) {

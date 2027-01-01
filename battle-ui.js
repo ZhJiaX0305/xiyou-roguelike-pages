@@ -242,5 +242,58 @@ var BattleUI = (function () {
     caption(c,!f.amount?"护身":rounded?"−"+rounded:"0",tx,Math.round(ty),34,"#fff49c",ink);
     c.restore();
   }
-  return {foot,lotus:lotus,skill:skill,bossCast:bossCast,parry:parry};
+  // Lock the arrow to the same clear lane used to place the outer sand pools.
+  function escape(c,s,f) {
+    const dx=f.exit.x-f.x,dy=f.exit.y-f.y;
+    c.save();c.translate(f.x-s.camera.x,f.y-s.camera.y);
+    c.rotate(Math.atan2(dy,dx));c.lineCap="square";c.lineJoin="miter";
+    for (const x of [87,110]){
+      c.beginPath();c.moveTo(x-9,-12);c.lineTo(x+3,0);c.lineTo(x-9,12);
+      c.strokeStyle="#102133";c.lineWidth=11;c.stroke();
+      c.strokeStyle="#71ffe2";c.lineWidth=6;c.stroke();
+      c.strokeStyle="#f0ffe6";c.lineWidth=2;c.stroke();
+    }
+    c.restore();
+  }
+  function orb(c,x,y,b,scale){
+    c.save();c.translate(x,y);c.scale(scale,scale);c.rotate(Math.atan2(b.vy,b.vx));
+    c.fillStyle=b.wrath?"#f83159a8":"#ffae30a8";
+    c.fillRect(-23,-3,16,6);c.fillRect(-16,-6,10,12);
+    c.fillStyle="#421831";disk(c,0,0,10);
+    c.fillStyle=b.wrath?"#ff385d":"#ffae33";disk(c,0,0,8);
+    c.fillStyle="#ffffbe";disk(c,1,0,5);
+    c.fillRect(-3,-9,4,4);c.fillRect(-3,5,4,4);
+    c.restore();
+  }
+  const seals={
+    fist:["...11.11....","..144144111.","114441441441","144331331441","133221221331","122111111221",".1144444311.",".1443333321.",".1333222221.","..12222221..","...133331...","...111111..."],
+    ward:[".....44.....","...443344...","444333333444","433334433334","433344443334","433224422334","432224422234","433324423334",".4333443334.",".4433333344.","...443344...",".....44....."],
+    thunder:["......4444..",".....4444...","....4443....","...4443.....","..444444444.",".....34443..",".....4443...","....4443....","...443......","..43........"]
+  };
+  const inks={fist:["","#4c192d","#b03621","#ffa12d","#ffef8b"],
+    ward:["","","#14636b","#47dfc8","#fdffb3"],thunder:["","","","#a688ff","#fffade"]};
+  function evolutions(c,s,quiet){
+    for(const f of s.evolutionFx){
+      const t=(s.time-f.time)/.4;
+      if(t<0 || t>=1)continue;
+      const ink=inks[f.kind],glyph=seals[f.kind],size=f.kind==="thunder"?3:5;
+      c.save();c.translate(Math.round(f.x-s.camera.x),Math.round(f.y-s.camera.y));
+      c.globalAlpha=quiet?.65:1-t*t;
+      const r=f.radius*(quiet?1:.45+.55*Math.min(1,t*2));
+      c.beginPath();c.ellipse(0,0,r,r*.68,0,0,circle);
+      c.strokeStyle="#451839";c.lineWidth=6;c.stroke();
+      c.strokeStyle=ink[3];c.lineWidth=3;c.stroke();
+      for(let i=0;i<8;i++){
+        const a=circle*i/8;
+        c.fillStyle=ink[4];c.fillRect(Math.round(r*Math.cos(a))-3,Math.round(r*.68*Math.sin(a))-3,6,6);
+      }
+      c.translate(-6*size,Math.round(-12*size-(quiet?0:f.kind==="fist"?45*Math.max(0,1-5*t):18*t)));
+      for(let j=0;j<glyph.length;j++)for(let i=0;i<glyph[j].length;i++){
+        const v=glyph[j][i];
+        if(v!=="."){c.fillStyle=ink[v];c.fillRect(i*size,j*size,size,size);}
+      }
+      c.restore();
+    }
+  }
+  return {escape,orb,evolutions,foot,lotus:lotus,skill:skill,bossCast:bossCast,parry:parry};
 })();

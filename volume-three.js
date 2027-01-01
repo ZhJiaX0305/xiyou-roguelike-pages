@@ -83,7 +83,7 @@ var ThirdVolume = (function () {
     function strike(mark,inside){
       if(mark.fired)return;
       mark.fired=true;
-      if(inside)hurt(fx.damage,true);
+      if(inside)hurt(fx.damage,true,false,false,fx);
       chime([147,98],.16,.035);
     }
     function tick(dt){

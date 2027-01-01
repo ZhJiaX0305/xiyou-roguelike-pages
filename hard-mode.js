@@ -153,7 +153,7 @@ window.HardMode = (function(){
     }
     // Telegraph geometry is also used for collision. Time is always simulation time.
     function mark(kind,q,delay,r,damage,options={}){
-      const f={kind,...pt(q),age:-delay,delay,r,damage,life:.32,ink:color,...options};
+      const f={kind,ultimate:!!run.special,...pt(q),age:-delay,delay,r,damage,life:.32,ink:color,...options};
       // Weather and elite lightning are independent of the boss. For travelling
       // rings expand the band itself, preserving the timing of each crossing.
       if(!f.weather){
@@ -364,7 +364,12 @@ window.HardMode = (function(){
       }
       if(f.age>=0 && f.age<f.life && f.age>=(f.next||0) && margin(f,p)<=0 &&
           (!s.wall || f.weather || !s.wall.blocks(position(f),p))){
-        api.hurt(f.damage,!f.weather,true);
+        const source=f.bolt?{name:"精英雷鸣",hint:"落雷锁定后走出紫圈"}:
+          f.cage?{name:"牢笼",hint:"留在青色安全区内"}:
+          f.weather?{name:f.meteor?"陨石":"地火",hint:"持续移动，避开脚下红圈"}:
+          f.ultimate?{name:title,hint}:f.kind==="annulus"?{name:"双重劫印",hint:"先出圈，再回到青圈"}:
+          {name:"劫难追击",hint:"避开追击预警，留一次踏云步应对下一轮"};
+        api.hurt(f.damage,!f.weather,true,false,source);
         f.next=f.period?f.age+f.period:Infinity;
       }
       return f.age<f.life;

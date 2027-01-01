@@ -128,14 +128,14 @@ var FifthVolume=(function(){
     function hit(mark,inside,damage=fx.damage){
       if(mark.fired)return;
       mark.fired=true;
-      if(inside)hurt(damage,true);
+      if(inside)hurt(damage,true,false,false,fx);
       chime([165,110],.16,.025);
     }
     function updatePools(dt){
       for(const q of pools){
         q.left-=dt;q.next-=dt;
         if(q.left>0&&q.next<=0&&dist(q,p)<=q.radius && !s.wall?.blocks(q,p)){
-          hurt(8,true);q.next=.92;
+          hurt(8,true,false,false,{name:"残留毒池",hint:"毒刺落下后绕开残留的紫色毒池"});q.next=.92;
         }
       }
       pools=pools.filter(q=>q.left>0);

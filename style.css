@@ -327,6 +327,8 @@ canvas{flex:1;min-height:0;display:block;width:100%;height:100%;cursor:crosshair
 .choice-card span span,.choice-card small{display:block;color:#edd8c8;font-size:12px;font-weight:400;margin-top:3px}
 .choice-card .quality-label{color:var(--quality);font-weight:bold}
 .choice-card small,.bond{color:#84eecf}
+.choice-card small.pair-hint{color:#accec9}
+.choice-card small.pair-ready{color:#fff0a9;font-weight:bold;border-left:3px solid #ffbd50;background:#673c2080;padding:3px 6px}
 .choice-card:hover{background:#573039}
 .pause-overlay{text-align:center;z-index:6}
 .pause-overlay .modal-card{width:min(100%,350px)}
@@ -829,4 +831,21 @@ canvas{flex:1;min-height:0;display:block;width:100%;height:100%;cursor:crosshair
  #arrival[open] #joinArt{animation:join-glow .8s ease-out}
  @keyframes join-rise{from{opacity:0;transform:translateY(16px) scale(.95)}}
  @keyframes join-glow{0%{opacity:.25}45%{filter:brightness(1.42)}}
+}
+
+/* The dialogue follows battle time, while blocking cues always take priority. */
+#battleLesson.banter{color:#fff5d4;white-space:pre-line;max-width:95%;width:max-content;
+  text-align:left;border-color:#58ccbc;border-left:4px solid #7ce5cb;line-height:1.65;background:#151c2ef2}
+#defeatReport{margin:10px 0;padding:9px 12px;text-align:left;line-height:1.6;font-size:13px;
+  border:1px solid #97563c;border-left:3px solid #ed9361;background:#301920}
+#defeatReport strong{color:#ffbb83}
+#defeatReport span,#defeatReport small{display:block;color:#ddc5b6;font-size:12px}
+#defeatReport p{margin:4px 0;color:#fff2d4}
+#defeatReport small{color:#8de5c9}
+@media(max-height:660px) and (orientation:portrait){
+  #levelup .modal-card{padding:12px}
+  #levelup .modal-sub{margin:5px 0}
+  #levelup .choice-list{gap:6px}
+  #levelup .choice-card{padding:6px;line-height:1.4}
+  #levelup .choice-card span span,#levelup .choice-card small{margin-top:1px}
 }

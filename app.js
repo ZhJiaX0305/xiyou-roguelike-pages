@@ -551,14 +551,36 @@
   function say(text) { if (state) state.skillNotice = null; var t = $("toast"); t.textContent = text; t.classList.add("show"); clearTimeout(say.timer); say.timer = setTimeout(function () { t.classList.remove("show"); }, text.length>16 ? 3400 : 1800); }
 
   // Offer context is shared by the handbook, the upgrade screen and the in-run summary.
+  // Each pair evolves immediately in either order. No extra roll or skill slot.
+  const evolutions = {
+    halo: {pair:["volley","speed"], name:"万佛朝宗", desc:"附近有敌人时，每 5 秒向八方发射金珠，每枚造成 80% 攻击力伤害。"},
+    fist: {pair:["heavy","fist"], name:"大力金刚拳", desc:"每 4 次普攻，向目标砸下拳影，范围伤害为攻击力的 180%。"},
+    thunder: {pair:["fan","blast"], name:"雷音震世", desc:"每枚佛珠首次弹射命中时，引爆半径 72 的雷音，造成 60% 攻击力伤害。"},
+    ward: {pair:["guard","robe"], name:"不动明王", desc:"受伤后反震周围敌人，造成 150% 攻击力伤害，冷却 3 秒。"},
+    sight: {pair:["focus","power"], name:"佛眼破妄", desc:"直击同一目标从第 3 次起破甲，直击伤害提高 25%，无视精英铁甲。"},
+    wrath: {pair:["rage","blood"], name:"魔佛一念", desc:"气血低于一半时，普攻伤害提高 30%，击杀回血翻倍。"}
+  };
+  for(const bond of Object.values(evolutions))bond.evolution=true;
   var bonds = [
     { pair:["beads","fan"], name:"双龙戏珠", desc:"每次追魂从左右各发射一枚青珠。" },
     { pair:["staff","robe"], name:"金刚伏魔", desc:"锡杖横扫半径增加 40，伤害翻倍。" },
     { pair:["sutra","blast"], name:"红莲业火", desc:"落印时必定引爆半径 105 的红莲，追加 200% 攻击力伤害。" },
     { pair:["step","pickup"], name:"步步生莲", desc:"踏云步会吸取全场经验，基础冷却缩至 3 秒。" },
     { pair:["vitality","recovery"], name:"生生不息", desc:"每秒额外恢复最大气血的 1%。" }
-  ];
+  ].concat(Object.values(evolutions));
   function linked(p, bond) { return bond.pair.every(function (id) { return !!p.skills[id]; }); }
+  function pairNotes(p,id) {
+    const notes=[];
+    for(const bond of bonds){
+      if(!bond.pair.includes(id) || linked(p,bond))continue;
+      const mate=bond.pair.find(key=>key!==id);
+      const ready=!!p.skills[mate];
+      const action=bond.evolution ? "进化" : "激活";
+      notes.push({bond,ready,text:ready ? action+"「"+bond.name+"」"+bond.desc :
+        "搭配"+skillName(mate)+" → "+bond.name});
+    }
+    return notes.sort((a,b)=>Number(b.ready)-Number(a.ready));
+  }
   function skillName(id) { return skillPool.find(function(s) { return s.id === id; }).name; }
   function skillLinks(p, activeOnly) {
     var unlocked = bonds.filter(function (b) { return linked(p, b); });
@@ -571,7 +593,7 @@
     }
     var list = (activeOnly ? unlocked : bonds).map(function (b) {
       var active = unlocked.includes(b);
-      return '<article><b class="' + (active ? 'bond' : '') + '">' + (active ? '已激活 · ' : '') + b.name + '</b><p>' +
+      return '<article><b class="' + (active ? 'bond' : '') + '">' + (active ? '已激活 · ' : '') + (b.evolution?'进化 · ':'') + b.name + '</b><p>' +
         b.pair.map(function (id) { return (p.skills[id] ? '✓ ' : '') + skillName(id); }).join(' ＋ ') + '<br>' + b.desc + '</p></article>';
     }).join('');
     return '<details><summary>' + title + '</summary>' + list + '</details>';
@@ -582,7 +604,7 @@
         var pair = bond.pair.map(function (id) {
           return '<span><i aria-hidden="true" class="pixel-icon icon-' + id + '"></i>' + skillName(id) + '</span>';
         }).join(' ＋ ');
-        return '<article><b>' + bond.name + '</b><div class="guide-pair">' + pair + '</div><p>' + bond.desc + '</p></article>';
+        return '<article><b>' + (bond.evolution?'进化 · ':'') + bond.name + '</b><div class="guide-pair">' + pair + '</div><p>' + bond.desc + '</p></article>';
       }).join('');
     }
     if (page === "skills") {
@@ -1195,20 +1217,38 @@
     // Reverse the four walking frames without restarting a step on every hit.
     p.frame=(p.frame+(p.backpedaling?-steps:steps)%4+4)%4;
   }
-  function dealDamage(e,amount,formation) {
+  function dealDamage(e,amount,formation,pierceArmor=false) {
     if(state.rank && !formation){
       amount=state.challenge.strike(e,amount);
-      if(e.mutation==="铁甲")amount*=.7;
+      if(!pierceArmor && e.mutation==="铁甲")amount*=.7;
     }
     if (e.boss && state.challenge) return state.challenge.hit(e,amount);
     if (amount>0 && !e.boss && !e.elite && !e.ranged) e.barUntil=state.time+1.1;
     e.hp-=amount;
     return amount;
   }
+  // Keep banter on the battle clock. Warnings and tutorials can preempt it.
+  function speak(event,text) {
+    if(state.practice || state.bossDefeated || state.spoken?.has(event))return;
+    if(!state.spoken)state.spoken=new Set();
+    state.spoken.add(event);
+    if(state.talk && state.talk.until>state.time && event==="streak")return;
+    state.talk={text,until:state.time+(text.includes("\n")?4:3)};
+  }
+  function battleLine(){
+    if(state.lesson)return state.lesson;
+    if(!state.talk || state.time>=state.talk.until)return null;
+    if(state.bossDefeated || state.bossBannerRemaining>0 || state.parry || state.reviveGuard>0 ||
+       state.doomSeal || state.fury?.active || state.eliteCall?.gate || state.skillNotice ||
+       state.challenge?.hazards?.length || state.bossEffects?.some(f=>f.warning>0) ||
+       state.enemies.some(e=>e.eliteMove || e.cast?.remaining>0 || e.aim) || $("toast").classList.contains?.("show"))return null;
+    return state.talk;
+  }
   function counterStrike() {
     var boss = state.enemies.find(function(e){return e.boss && !e.dead;});
     if (!boss || !state.dash || !state.dash.countered) return;
     state.dash.countered = false; state.counters++;
+    speak("parry","唐僧：施主，这一招贫僧原样奉还。");
     if (state.lesson?.kind==="parry") state.lesson=null;
     if(state.challenge) state.challenge.woundedUntil=0;
     var amount = Math.round(boss.maxHp * .03);
@@ -1230,7 +1270,12 @@
       if (p.x+dx<65 || p.x+dx>state.world.width-65) dx *= -1;
       if (p.y+dy<95 || p.y+dy>state.world.height-65) dy *= -1;
       state.lotus = {x:p.x+dx,y:p.y+dy,left:12+dt};
-      state.paths?.place(state.lotus,p,Math.min(130,len*.75),{
+      if (state.sandFerry && state.time<90 && state.paths) {
+        // The first flower should never lead a new arrival through a wet bend.
+        state.lotus.x=p.x+Math.cos(angle)*Math.min(len,160);
+        state.lotus.y=p.y+Math.sin(angle)*Math.min(len,160);
+        state.paths.objective(state.lotus,p,null,19);
+      } else state.paths?.place(state.lotus,p,Math.min(130,len*.75),{
         left:65,right:state.world.width-65,top:95,bottom:state.world.height-65
       },true);
       if (!state.practice && !meta.lotusSeen) {
@@ -1376,6 +1421,7 @@
     if (state && state.coinFlight) state.coinFlight.clear();
     hide(menu); hide(result); hide(levelup); hide($("skillsModal")); hide($("pauseOverlay")); hide($("bossBanner")); hide($("bossTrack")); show(game);
     state = { rank:rank, practice:!!practice, chapter: chapter, hard:!!hard, build:[], dash:null, dashCD:0, echoes:[], nextLotus:30, flowers:0, lotus:null, rerolls:2, counters:0, companion: selectedCompanion(meta), running: true, paused: false, inspecting: false, luck: meta.luck || 0, time: 0, stage: 0, spawnTimer: 0, spawnCount: 0, hostileShots: [], nextAim: 0, eliteCall: null, attackTimer: 0, soulTimer: 0, soulSequence: 0, sutraTimer: 0, staffTimer: 0, robeTimer: 0, bossSpawned: false, bossDeaths: [], mobDeaths: [], slamImpacts: [], staffSwipes: [], blastBursts: [], sutraSeals: [], waterSplashes: [], shake: null, bossDefeated: false, bossEffects: [], bossBannerRemaining: 0, hurtTimer: 0, wukongFx: 0, summon: null, summonDuration: summonDuration(meta.summonLevel), runCoins: 0, coins: coinLedger(), kills: 0, world: { width: 2200, height: 1800 }, camera: { x: 740, y: 620 }, particles: [], bullets: [], gems: [], enemies: [], popups: [], player: { facing:0, walkDistance:0, frame:0, x: 1100, y: 900, radius: 20, hp: 100, maxHp: 100, damage: 20, range: 120, speed: 1.8, attackRate: 1, cooldown: 1, pickup: 78, xp: 0, xpNeed: 14, level: 1, xpRate: 1, projectileSpeed: 9, projectiles: 1, spread: 0.12, armor: 0, regen: 0, lifesteal: 0, bounces: 0, focusTarget: null, focusStacks: 0, merit: meta.wukong ? 0 : 0, meritRate: 1, summonReady: meta.wukong, summoned: false, skills: {}, skillPower: {}, skillHistory: {}, pierce: 0 } };
+    state.sandFerry = chapter===5 && !hard && !practice;
     state.firstMountain = chapter===1 && !meta.wukong && !hard && !practice;
     state.paths=tileScenes[chapter]?.art?.paths;
     state.wall=tileScenes[chapter]?.art?.wall;
@@ -1515,6 +1561,7 @@
       if(aim)p.windup=staffCast(p,aim,state.time+state.attackTimer,0);
     }
     updateMonkGait(walked);
+    updateEvolutions();
     updateSoulBeads(dt);
     state.sutraTimer -= dt; if (p.skills.sutra && state.sutraTimer <= 0) state.sutraTimer = areaStrike() ? 7 * p.cooldown : .1;
     springHeal(p);
@@ -1525,7 +1572,7 @@
       if (state.doomSeal) updateDoomSeal(dt);
       updateEliteCall(dt);
     }
-    counterStrike(); updateSlamImpacts(dt); updateWaterVisuals(dt); updateStaffSwipes(dt); updateBlastBursts(dt); updateSutraSeals(dt); updateAuras(dt); moveBullets(dt); collectGems(dt); updateParticles(dt); updatePopups(dt);
+    counterStrike(); releaseWard(); updateSlamImpacts(dt); updateWaterVisuals(dt); updateStaffSwipes(dt); updateBlastBursts(dt); updateSutraSeals(dt); updateAuras(dt); moveBullets(dt); collectGems(dt); updateParticles(dt); updatePopups(dt);
     if (p.hp <= 0) endRun(false); else if (state.bossSpawned && !state.enemies.some(function (e) { return e.boss; }) && state.time >= STAGE_DURATION && !(state.bossDeaths || []).length) endRun(true);
     if (!state.hudNext || state.time >= state.hudNext || state.leveling || state.bossDefeated || p.hp<=0) {
       updateHUD(); state.hudNext = state.time + .075;
@@ -1689,7 +1736,7 @@
       var hit=Math.hypot(p.x-b.x-u*along,p.y-b.y-v*along)<=p.radius+5;
       if(hit && !state.wall?.blocks(b,p)){
         // A minion shot can be dodged but must never trigger a boss counter.
-        damagePlayer(b.damage,false);
+        damagePlayer(b.damage,false,false,false,{name:"远程妖弹",group:"shot"});
         return false;
       }
       b.x+=u*step;b.y+=v*step;b.remaining-=step;
@@ -1862,7 +1909,7 @@
       if(contact && !move.spent && !state.wall?.blocks(h,p)){
         move.spent=true;
         // One hit per cast, including multi-stage moves. Only bosses trigger a dash counter.
-        damagePlayer(20,false);
+        damagePlayer(20,false,false,false,{name:e.art.name,group:"elite"});
       }
     }
     // Markers can overlap. Keep the active strike facing its own locked
@@ -1962,7 +2009,7 @@
     var rounded = Math.round(amount);
     return rounded ? minus + rounded : "0";
   }
-  function damagePlayer(amount, skill, seal, bossContact) {
+  function damagePlayer(amount, skill, seal, bossContact, source) {
     if (state.dash) {
       if (skill && !state.dash.used) { state.dash.countered = true; state.dash.used = true; }
       return;
@@ -1986,11 +2033,22 @@
     var reduction = t ? (1 - t.guard * .01) * (state.summon ? 1 - t.allyGuard * .03 : 1) : 1;
     var damage = Math.max(1, (amount - p.armor) * reduction * (protectedBySha ? .5 : 1));
     globalThis.TangAudio?.play("hurt");
+    // Log actual health lost, excluding overkill and blocked hits.
+    const name=source?.name || (seal?"劫印":skill?"首领招式":bossContact?"首领近身":"小怪近身");
+    const recent=state.recentHits || (state.recentHits=[]);
+    while(recent.length && recent[0].at<state.time-8)recent.shift();
+    recent.push({at:state.time,name,hint:source?.hint,group:source?.group || (skill?"spell":"melee"),
+      loss:Math.min(p.hp,damage),damage});
     state.player.hp -= damage; state.hurtTimer = .45; state.hudNext = 0;
+    if (p.hp>0 && p.skills && linked(p,evolutions.ward) && state.time>=(state.wardAt||0)){
+      state.wardAt=state.time+3;
+      state.ward={x:p.x,y:p.y};
+    }
     popup(damageText(damage), p.x, p.y - (state.sceneArt?89:30), "#ef5b42");
     if (p.hp <= 0 && state.reviveReady) {
       state.reviveReady = false;
       p.hp = p.maxHp * .3;
+      recent.length=0;
       state.hurtTimer = 0; state.reviveGuard = 1;
       say("起死回生 · 恢复 30% 气血");
       globalThis.TangAudio?.play("unlock");
@@ -2016,7 +2074,7 @@
     if (seal.warning > 0) return;
     state.doomSeal = null;
     state.lastGroundHit = {x:seal.x,y:seal.y,radius:seal.radius,time:state.time};
-    if (dist(state.player,seal) <= seal.radius && !state.wall?.blocks(seal,state.player)) damagePlayer(20,true,true);
+    if (dist(state.player,seal) <= seal.radius && !state.wall?.blocks(seal,state.player)) damagePlayer(20,true,true,false,{name:"劫印",hint:"劫印锁定后立刻走出红圈，别沿圈边停留"});
     if (!quietMotion) for (var i=0;i<24;i++) {
       var a = i*Math.PI/12;
       burstPixel(seal.x+Math.cos(a)*seal.radius,seal.y+Math.sin(a)*seal.radius,i%2?"#ffba74":"#f14366",115);
@@ -2045,6 +2103,21 @@
   var castNames = {slam:"撼地 · 拉开距离",charge:"冲锋 · 侧闪",waterbolt:"水弹 · 穿过间隙",whirlpool:"涡流 · 离开水圈",
     rakeSweep:"横扫 · 绕后",rakeCast:"飞耙 · 侧闪",windLanes:"风刃 · 避开风道",tornado:"龙卷 · 持续走位",
     sandSweep:"横扫 · 绕后",sandPool:"流沙 · 离开沙圈",sleeve:"袖里乾坤 · 远离",roots:"地根 · 躲开地刺"};
+  // Reserve a walkable lane perpendicular to the two outer pools. Lock it
+  // with the cast, never rotate the warning in response to later movement.
+  function riverExit(p,boss) {
+    let best=null,score=-Infinity;
+    for (let i=0;i<16;i++) {
+      const a=i*Math.PI/8;
+      const q={x:p.x+120*Math.cos(a),y:p.y+120*Math.sin(a)};
+      if (q.x<40 || q.x>state.world.width-40 || q.y<80 || q.y>state.world.height-40 ||
+          state.paths.reach(p,q)<1) continue;
+      let room=dist(q,boss);
+      for (const mob of state.enemies) if (!mob.dead && mob!==boss) room=Math.min(room,dist(q,mob)+55);
+      if (room>score) {score=room;best=q;}
+    }
+    return best;
+  }
   function beginBossSkill(e) {
     if(state.wall?.blocks(e,state.player))return;
     globalThis.TangAudio?.play("warning");
@@ -2054,13 +2127,18 @@
     e.skillIndex += 1;
     var angle = Math.atan2(p.y - e.y, p.x - e.x);
     var duration = kind === "sleeve" || kind === "roots" || kind === "whirlpool" ? 1.3 : kind === "rakeSweep" || kind === "sandSweep" || kind === "windLanes" ? 1.1 : 1;
+    if (state.sandFerry && (kind==="sandSweep" || kind==="sandPool")) duration=1.35;
     faceBoss(e, Math.cos(angle), Math.sin(angle));
     e.cast = { kind: kind, name:castNames[kind].split(" · ")[0], remaining: duration, duration: duration, angle: angle };
     var effect = { owner: e, kind: kind, warning: e.cast.remaining, warningTotal: e.cast.remaining, duration: .3, age: 0, tick: 0, hit: false };
     if (kind === "windLanes") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.length = volleys[kind].speed*volleys[kind].life; effect.lanes = e.hp < e.maxHp / 2 ? 5 : 3; }
     if (kind === "tornado") { effect.x = clamp(p.x - 145, 80, state.world.width - 80); effect.y = clamp(p.y - 110, 100, state.world.height - 80); effect.radius = 48; effect.duration = 5; effect.damage = 12; }
-    if (kind === "sandSweep") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.arc = Math.PI * .85; effect.radius = 185; effect.duration = .55; effect.damage = 25; }
-    if (kind === "sandPool") { effect.x = p.x; effect.y = p.y; effect.radius = 74; effect.duration = 4; effect.damage = 10; }
+    if (kind === "sandSweep") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.arc = Math.PI * (state.sandFerry ? .72 : .85); effect.radius = 185; effect.duration = .55; effect.damage = 25; }
+    if (kind === "sandPool") {
+      effect.x=p.x; effect.y=p.y; effect.radius=state.sandFerry ? 64 : 74;
+      effect.duration=state.sandFerry ? 3 : 4; effect.damage=10;
+      if (state.sandFerry && state.paths) effect.exit=riverExit(p,e);
+    }
     if (kind === "sleeve") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.arc = Math.PI * .65; effect.radius = 260; effect.duration = 2; effect.damage = 28; }
     if (kind === "roots") { effect.x = p.x - 180; effect.y = p.y - 45; effect.radius = 32; effect.duration = .6; effect.damage = 22; }
     if (kind === "rakeSweep") { effect.x = e.x; effect.y = e.y; effect.angle = angle; effect.radius = 190; effect.arc = Math.PI * .85; effect.duration = .55; effect.damage = 30; }
@@ -2101,7 +2179,17 @@
       state.wall?.pushOut(other,other.radius);
       state.bossEffects.push(other);
     }
-    if (kind === "sandPool" && e.hp < e.maxHp / 2) [-1, 1].forEach(function (side) { state.bossEffects.push({ owner: e, kind: kind, warning: duration + .3, warningTotal: duration + .3, duration: 4, age: 0, tick: 0, x: clamp(p.x + side * 150, 80, state.world.width - 80), y: clamp(p.y + side * 70, 100, state.world.height - 80), radius: effect.radius, damage: 12 }); });
+    if (kind === "sandPool" && e.hp < e.maxHp / 2) {
+      const dx=effect.exit ? (effect.exit.y-p.y)*1.25 : 150;
+      const dy=effect.exit ? (p.x-effect.exit.x)*1.25 : 70;
+      for(const side of [-1,1]){
+        const wait=duration+.3;
+        const outer={owner:e,kind,warning:wait,warningTotal:wait,duration:effect.duration,age:0,tick:0,
+          x:clamp(p.x+side*dx,80,state.world.width-80),y:clamp(p.y+side*dy,100,state.world.height-80),
+          radius:effect.radius,damage:12};
+        if (!effect.exit || dist(outer,effect.exit)>outer.radius+p.radius) state.bossEffects.push(outer);
+      }
+    }
     if (kind === "roots") for (var root = 1; root < 5; root++) { var wait = duration + root * .18; state.bossEffects.push({ owner: e, kind: kind, warning: wait, warningTotal: wait, duration: .6, age: 0, tick: 0, hit: false, x: clamp(p.x - 180 + root * 90, 45, state.world.width - 45), y: clamp(p.y + (root % 2 ? 45 : -45), 90, state.world.height - 45), radius: effect.radius, damage: 22 }); }
     state.hudNext = 0;
   }
@@ -2111,6 +2199,11 @@
     effects.forEach(function (fx) {
       if (fx.owner.dead || fx.owner.hp <= 0) { fx.dead = true; return; }
       var activeTime = dt;
+      function hurt(){
+        const kind=fx.source || fx.kind;
+        const [name,hint]=(castNames[kind] || "首领招式").split(" · ");
+        damagePlayer(fx.damage,true,false,false,{name,hint,group:kind});
+      }
       if (fx.warning > 0) {
         var warningBefore = fx.warning; fx.warning = Math.max(0, warningBefore - dt);
         if (fx.warning > 0) return;
@@ -2126,7 +2219,7 @@
             if(state.shake)state.shake.strength=5;
           }
           eachShot(fx,(spec,x,y,angle,len)=>{
-            const shot={kind:spec.kind,owner:fx.owner,x,y,warning:0,age:0,
+            const shot={kind:spec.kind,source:fx.kind,owner:fx.owner,x,y,warning:0,age:0,
               vx:Math.cos(angle)*spec.speed,vy:Math.sin(angle)*spec.speed,
               duration:len/spec.speed,radius:fx.width/2,damage:spec.damage};
             if(spec.kind==="bolt")shot.trail=[];
@@ -2141,7 +2234,7 @@
       if(fx.vx!=null || fx.kind==="charge")activeTime=Math.min(activeTime,Math.max(0,fx.duration-fx.age));
       fx.age += activeTime;
       if ((fx.kind === "rakeSweep" || fx.kind === "sandSweep") && !fx.hit) {
-        if (insideRakeSweep(state.player, fx)) damagePlayer(fx.damage,true);
+        if (insideRakeSweep(state.player, fx)) hurt();
         if (fx.kind === "rakeSweep") {
           for (var tooth=0;tooth<9;tooth++) {
             var a=fx.angle+fx.arc*(tooth/8-.5);
@@ -2154,7 +2247,7 @@
         fx.x += fx.vx * activeTime; fx.y += fx.vy * activeTime;
         if (segmentDistance(state.player, oldWindX, oldWindY, fx.x, fx.y) < fx.radius + state.player.radius &&
             !state.wall?.blocks(fx,state.player)) {
-          damagePlayer(fx.damage,true); fx.dead = true;
+          hurt(); fx.dead = true;
           windBurst(fx.x,fx.y,16);
         }
       } else if (fx.kind === "tornado" || fx.kind === "sandPool") {
@@ -2170,7 +2263,7 @@
         fx.tick -= activeTime;
         if (fx.tick <= 0) {
           if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) {
-            damagePlayer(fx.damage,true);
+            hurt();
             if (fx.kind === "tornado") windBurst(state.player.x,state.player.y,10);
           }
           fx.tick = .7;
@@ -2187,17 +2280,17 @@
           const beforeX=state.player.x,beforeY=state.player.y;
           state.player.x = clamp(state.player.x + pullX / pullLength * pull, 40, state.world.width - 40); state.player.y = clamp(state.player.y + pullY / pullLength * pull, 80, state.world.height - 40);
           state.paths?.slide(state.player,beforeX,beforeY);
-          if (fx.age >= fx.duration && !fx.hit) { damagePlayer(fx.damage,true); fx.hit = true; }
+          if (fx.age >= fx.duration && !fx.hit) { hurt(); fx.hit = true; }
         }
       } else if (fx.kind === "roots" && !fx.hit) {
-        if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) damagePlayer(fx.damage,true);
+        if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) hurt();
         fx.hit = true;
         state.particles = state.particles || [];
         for (var leaf = 0; leaf < 8; leaf++) state.particles.push({x:fx.x + rand(-25,25), y:fx.y + rand(-15,15), life:.5, color:"#c6d594", r:3});
       } else if (fx.kind === "earthWave") {
         var previousX = fx.x, previousY = fx.y;
         fx.x += fx.vx * activeTime; fx.y += fx.vy * activeTime;
-        if (segmentDistance(state.player, previousX, previousY, fx.x, fx.y) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) { damagePlayer(fx.damage,true); fx.dead = true; }
+        if (segmentDistance(state.player, previousX, previousY, fx.x, fx.y) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) { hurt(); fx.dead = true; }
         if (fx.dead || fx.age >= fx.duration) {
           for (var spark=0;spark<14;spark++) burstPixel(fx.x,fx.y,spark%2?"#ffce76":"#8b5133",150);
         }
@@ -2207,23 +2300,23 @@
         e.y = clamp(e.y + fx.dy * 460 * activeTime, 80, state.world.height - 64);
         faceBoss(e, fx.dx, fx.dy); e.moving = true;
         e.walkDistance = (e.walkDistance || 0) + Math.hypot(e.x - startX, e.y - startY);
-        if (segmentDistance(state.player, startX, startY, e.x, e.y) < fx.radius + state.player.radius && !state.wall?.blocks(e,state.player)) damagePlayer(fx.damage,true);
+        if (segmentDistance(state.player, startX, startY, e.x, e.y) < fx.radius + state.player.radius && !state.wall?.blocks(e,state.player)) hurt();
       } else if (fx.kind === "bolt") {
         var oldX = fx.x, oldY = fx.y;
         fx.trail = fx.trail || []; fx.trail.push({ x: oldX, y: oldY }); if (fx.trail.length > 9) fx.trail.shift();
         fx.x += fx.vx * activeTime; fx.y += fx.vy * activeTime;
         if (segmentDistance(state.player, oldX, oldY, fx.x, fx.y) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) {
-          var hpBefore = state.player.hp; damagePlayer(fx.damage,true);
+          var hpBefore = state.player.hp; hurt();
           triggerWaterBurst(fx.x, fx.y, .65, state.player.hp < hpBefore); fx.dead = true;
         }
       } else if (fx.kind === "slam" && !fx.hit) {
         triggerSlamImpact(fx.x, fx.y, fx.radius);
-        if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) damagePlayer(fx.damage,true);
+        if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) hurt();
         fx.hit = true;
       } else if (fx.kind === "whirlpool") {
         if (!fx.waterStarted) { triggerWaterBurst(fx.x, fx.y, 1, true); fx.waterStarted = true; }
         fx.tick -= activeTime;
-        if (fx.tick <= 0) { if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) damagePlayer(fx.damage,true); fx.tick = .65; }
+        if (fx.tick <= 0) { if (dist(state.player, fx) < fx.radius + state.player.radius && !state.wall?.blocks(fx,state.player)) hurt(); fx.tick = .65; }
       }
       if (fx.age >= fx.duration) {
         if (fx.kind === "tornado") windBurst(fx.x,fx.y,12);
@@ -2343,19 +2436,58 @@
     var duration=Math.min(.36,p.attackRate*.78,3.24/p.projectileSpeed);
     return {angle:Math.atan2(target.y-p.y,target.x-p.x),time:time,y:p.y,step:step,duration:duration,riding:!!state.mount};
   }
+  function evolvedBurst(kind,point,radius,factor) {
+    if(state.bossDefeated)return;
+    const effects=state.evolutionFx || (state.evolutionFx=[]);
+    effects.push({kind,x:point.x,y:point.y,radius,time:state.time});
+    if(effects.length>12)effects.shift();
+    globalThis.TangAudio?.play(kind==="fist"?"slam":kind==="ward"?"seal":"blast");
+    areaStrikeAt(point.x,point.y,radius,state.player.damage*factor);
+  }
+  function updateEvolutions() {
+    const p=state.player;
+    if(state.evolutionFx?.length)state.evolutionFx=state.evolutionFx.filter(f=>state.time-f.time<.4);
+    if(!linked(p,evolutions.halo) || state.time<(state.haloAt||0))return;
+    const target=selectTarget(p,360);
+    if(!target)return;
+    state.haloAt=state.time+5;
+    globalThis.TangAudio?.play("bead");
+    const start=Math.atan2(target.y-p.y,target.x-p.x);
+    for(let i=0;i<8;i++){
+      const a=start+i*Math.PI/4;
+      state.bullets.push({x:p.x,y:p.y,vx:Math.cos(a),vy:Math.sin(a),remaining:420,life:2,
+        hitEnemies:[],speed:p.projectileSpeed,damage:p.damage*.8,halo:true,trail:[],pierce:0,bounces:0});
+    }
+  }
+  // Resolve retaliation outside hazard and enemy iteration, after the hit is final.
+  function releaseWard() {
+    const point=state.ward;
+    if(!point)return;
+    state.ward=null;
+    if(state.player.hp>0)evolvedBurst("ward",point,140,1.5);
+  }
+  function raging(p) {return p.hp<p.maxHp*.5 && linked(p,evolutions.wrath);}
   function autoAttack(dt) {
     var p = state.player, target = selectTarget(p,p.range,{basic:true});
     if (!target) return;
     var base = Math.atan2(target.y - p.y, target.x - p.x), count = Math.max(1, p.projectiles || 1);
     globalThis.TangAudio?.play("cast");
     p.strike=staffCast(p,target,state.time,dt||0);
+    const wrath=raging(p);
     for (var i = 0; i < count; i++) {
       // Keep one shot aimed at the target even in a wide, even-sized volley.
       var offset = (i - (count - 1) / 2) * p.spread;
       if (count%2 === 0 && i === count/2 && Math.sin(offset)*dist(p,target) >= target.radius+8) offset=0;
       var angle = base + offset;
-      state.bullets.push({ x: p.x, y: p.y, vx: Math.cos(angle), vy: Math.sin(angle), remaining: Math.max(520,p.range+80), life: 3, hitEnemies: [], speed: p.projectileSpeed, damage: p.damage,
+      state.bullets.push({ x: p.x, y: p.y, vx: Math.cos(angle), vy: Math.sin(angle), remaining: Math.max(520,p.range+80), life: 3, hitEnemies: [], speed: p.projectileSpeed, damage: p.damage*(wrath?1.3:1), wrath,
         trail: [], pierce: p.pierce, bounces: p.bounces, homing: false, cast:state.dash?null:p.strike, target: target });
+    }
+    if(linked(p,evolutions.fist)){
+      state.fistCount=(state.fistCount||0)+1;
+      if(state.fistCount===4){
+        state.fistCount=0;
+        evolvedBurst("fist",target,105,1.8);
+      }
     }
     return true;
   }
@@ -2421,20 +2553,30 @@
         if (hit.twin) b.hitEnemies.push(hit.twin);
         var amount = b.damage;
         // Ricochets neither switch focus nor carry the direct target's bonus.
-        if (!b.ricocheted) {
+        let pierceArmor=false;
+        if (!b.ricocheted && !b.halo) {
           var p = state.player;
           if (p.focusTarget === hit || (hit.twin && p.focusTarget === hit.twin)) p.focusStacks = Math.min(5, p.focusStacks + 1);
           else { p.focusTarget = hit; p.focusStacks = 0; }
           amount *= 1 + totalBonus(p,"focus",10) * p.focusStacks / 100;
+          if(p.focusStacks>=2 && linked(p,evolutions.sight)){
+            pierceArmor=true;
+            amount*=1.25;
+            if(p.focusStacks===2)popup("破甲",hit.x,hit.y-hit.radius-65,"#7dffef");
+          }
         }
-        var strike = trainedHit(amount, b.soul);
-        var damage = dealDamage(hit,strike.amount);
+        var strike = trainedHit(amount, b.soul || b.halo);
+        var damage = dealDamage(hit,strike.amount,false,pierceArmor);
         if (damage > 0) globalThis.TangAudio?.play(strike.crit ? "crit" : "hit");
         hit.hit = .15; if(state.sceneArt)hit.flash=state.time; reactBossHit(hit);
         var color = strike.crit ? "#ffac4c" : b.soul ? "#95fff2" : "#ffe689";
         for (var spark=0;spark<4;spark++) burstPixel(hit.x,hit.y-hit.radius,color,102);
         damagePopup(hit,damage,strike.crit,color);
         if (hit.hp <= 0) killEnemy(hit);
+        if (b.ricocheted && !b.thunder && linked(state.player,evolutions.thunder)){
+          b.thunder=true;
+          evolvedBurst("thunder",hit,72,.6);
+        }
         var next = b.bounces > 0 ? selectTarget(hit,180,{exclude:b.hitEnemies}) : null;
         if (next) {
           b.ricocheted = true;
@@ -2493,10 +2635,17 @@
     }
     var p = state.player;
     state.kills++;
+    if (e.elite) speak("elite","唐僧：阿弥陀佛，施主走得很安详。");
+    if (!e.boss && !state.practice && !state.spoken?.has("streak")) {
+      const streak=state.streak || (state.streak=[]);
+      streak.push(state.time);
+      while(streak[0]<state.time-3)streak.shift();
+      if(streak.length>=8)speak("streak","唐僧：贫僧赶时间，各位一起上吧！");
+    }
     if (!e.boss) countForFormation();
     p.merit = Math.min(100, p.merit + e.value * .8 * p.meritRate);
     if (e.elite && state.training && state.training.blessing) healTraining(p,p.maxHp * (state.challenge?.has("famine") ? .04 : .1));
-    if (p.hp > 0 && p.lifesteal) p.hp = Math.min(p.maxHp,p.hp+p.lifesteal*p.damage*healingRate()*(state.challenge?.has("famine") ? .4 : 1));
+    if (p.hp > 0 && p.lifesteal) p.hp = Math.min(p.maxHp,p.hp+p.lifesteal*p.damage*(raging(p)?2:1)*healingRate()*(state.challenge?.has("famine") ? .4 : 1));
     dropCoins(e);
     var gem={x:e.x,y:e.y,value:e.value*7,drawn:state.kills===1};
     state.paths?.place(gem,p);
@@ -2611,6 +2760,8 @@
       if(e.ranged){moveShooter(e,dt,dx,dy,d);return;}
       if (!e.cast && !charging && !holdingSleeve && !(e.actionRemaining > 0 && e.action === "attack")) {
         var boost = e.boss && state.challenge ? (state.challenge.phase ? 1.15 : 1)*(state.challenge.has("haste")?1.2:1) : 1;
+        // Ease the initial crush at the ferry, without delaying spawns or experience.
+        if (state.sandFerry && state.time<90 && !e.elite && !e.boss) boost*=.8+.2*state.time/90;
         var movement = Math.min(d,e.speed * boost * 60 * dt);
         pursue(e,dx,dy,d,movement);
       }
@@ -2625,7 +2776,7 @@
           d < e.radius+p.radius+5+e.speed*60*.18 && !state.wall?.blocks(e,p)) e.meleeReady=true;
       if (!state.dash && inMeleeRange(e,p,d) && e.attack <= 0) {
         e.meleeReady=false;
-        damagePlayer(e.damage,false,false,e.boss);
+        damagePlayer(e.damage,false,false,e.boss,{name:(e.art?.title || e.type)+"近身",group:e.boss?"boss":"melee"});
         if (e.boss && !e.cast) {
           if(!charging && !holdingSleeve && !(e.action==="attack" && e.actionRemaining>0))faceBoss(e,dx,dy);
           setBossAction(e, "attack", .55);
@@ -2745,7 +2896,7 @@
   function offerSkills(exclude) {
     var p = state.player, picks = pickUpgradeSkills(p,exclude);
     var offer = state.offer = picks.slice();
-    setLabel("upgradeHealing", (upgradeHealing()===0 ? "本次升级无法回血。" : upgradeHealing()<1 ? "恢复已损气血的 "+Math.round(upgradeHealing()*100)+"%。" : "习得后回满气血。")+"集齐配对技能，自动激活联动。");
+    setLabel("upgradeHealing", (upgradeHealing()===0 ? "本次升级无法回血。" : upgradeHealing()<1 ? "恢复已损气血的 "+Math.round(upgradeHealing()*100)+"%。" : "习得后回满气血。")+"技能配对自动生效。");
     $("insightTitle").textContent = p.level === 1 ? "开门见佛 · 起始修行" : "唐僧顿悟";
     $("reroll").textContent = "换一批 · 余 " + state.rerolls;
     $("reroll").disabled = !state.rerolls || availableSkills(p).length <= offer.length;
@@ -2753,23 +2904,21 @@
     choices.innerHTML = "";
     picks.forEach(function(skill){
       var rarity = rollRarity(state.luck), quality = rarities[rarity], lv = p.skills[skill.id] || 0;
-      var bond = bonds.find(function(b){ return b.pair.includes(skill.id); });
-      var other = bond && bond.pair.find(function(id){return id !== skill.id;});
-      var unlock = !lv && other && p.skills[other];
-      var note = !other || linked(p,bond) ? "" : unlock ? "激活「"+bond.name+"」"+bond.desc : "搭配"+skillName(other)+"可激活「"+bond.name+"」";
+      const notes=pairNotes(p,skill.id), unlocked=notes.filter(n=>n.ready);
+      const unlock=unlocked.length>0;
       var btn = document.createElement("button");
       btn.className = "choice-card"; btn.style.cssText = "--quality:" + quality.color;
       btn.innerHTML = '<i class="choice-icon pixel-icon icon-' + (skill.id === "rest" ? "guard" : skill.id) + '"></i><span><strong>' +
         skill.name + ' · ' + (lv ? 'Lv.'+lv+' → ' : '新习 ') + (lv+1) + '/' + skill.max +
         '<em class="choice-category" data-category="' + skill.category + '">' + categoryLabel(skill.category) + '</em></strong><span class="quality-label">' +
         quality.name + ' · 强化倍率 ' + Math.round(quality.multiplier * 100) + '%' + '</span><span>' + cardEffect(p,skill,quality.multiplier) + '</span>' +
-        (note ? '<small>'+note+'</small>' : '') + '</span>';
+        notes.map(n=>'<small class="'+(n.ready?'pair-ready':'pair-hint')+'">'+n.text+'</small>').join('') + '</span>';
       btn.addEventListener("click",function(){
         if (!state || !state.leveling || state.offer !== offer || p !== state.player || !chooseSkill(p,skill,rarity)) return;
         state.build = [skill.id].concat(state.build.filter(function(id){return id !== skill.id;}));
         state.leveling = false; hide(levelup); state.hudNext = 0;
         if (p.level === 1 && state.training && state.training.opening) say(state.introduction);
-        else if (unlock) say(bond.name + " · " + bond.desc);
+        else if (unlock) say((unlocked.some(n=>n.bond.evolution) ? "技能进化 · " : "联动 · ")+unlocked.map(n=>n.bond.name).join("、"));
         else {
           var toast = $("toast");
           toast.classList.remove("show");
@@ -2838,7 +2987,12 @@
       attackTimer:0, lead:move.lead, recovery:move.recovery, swing:0, windup:false };
     state.paths?.place(state.summon,state.player);
     updateSummon(0); globalThis.TangAudio?.play("summon");
-    say((state.companion === "shaseng" ? "沙悟净助战：大师兄，护住师父！" : state.companion === "bajie" ? "猪八戒助战：师父，俺老猪来开路！" : "孙悟空助战：师父，俺老孙来了！"));
+    const lines={
+      wukong:"唐僧：悟空，为师不便动手。\n悟空：师父，您倒是先把拳头松开呀！",
+      bajie:"唐僧：八戒，前头有斋饭。\n八戒：师父，借过！俺老猪来开路！",
+      shaseng:"唐僧：悟净，行李放稳了。\n悟净：师父放心，您也站我身后。"
+    };
+    speak("summon",lines[kind]);
   }
   function aimCompanion(ally, radius) {
     var target=null, best=Infinity;
@@ -3054,7 +3208,8 @@
   function updateHUD() {
     if (!state) return;
     var p = state.player;
-    const lesson=state.lesson;
+    const lesson=battleLine();
+    $("battleLesson").classList.toggle("banter",!!lesson && lesson===state.talk);
     setLabel("battleLesson",lesson ? lesson.text : "");
     $("battleLesson").classList.toggle("low",!!lesson && lesson.kind!=="lotus");
     $("dashBtn").classList.toggle("parry-now",lesson?.kind==="parry" && !state.dashCD);
@@ -3193,6 +3348,7 @@
       if(aboveEffects)drawPlayer();
     }
     if(window.EnemyArt)EnemyArt.shots(state,ctx,quietMotion,depthScale);
+    if (state.evolutionFx?.length) BattleUI.evolutions(ctx,state,quietMotion);
     drawFormationHit();
     if (state.reviveGuard > 0) {
       var px = screenX(state.player.x), py = screenY(state.player.y) - 34;
@@ -3207,6 +3363,9 @@
       ctx.restore();
     }
     SkillCues.drawEdges(ctx);
+    if (state.sandFerry) for (const fx of state.bossEffects) {
+      if (fx.exit && fx.warning>0) BattleUI.escape(ctx,state,fx);
+    }
     BattleUI.foot(ctx,state);
     drawPopups();
     if (state.bossSpawned && !state.bossDefeated) {
@@ -4613,6 +4772,10 @@
     }
     var bx = Math.round(screenX(b.x)), by = Math.round(screenY(b.y));
     var scale = depthScale(b.cast ? b.cast.y : b.y) * (state.sceneArt ? 1.12 : 1);
+    if(b.halo || b.wrath){
+      BattleUI.orb(ctx,bx,by,b,scale);
+      return;
+    }
     if(state.honor>=4){
       ctx.save();ctx.translate(bx,by);ctx.scale(scale,scale);
       ctx.rotate(quietMotion ? .7 : state.time*4);
@@ -4812,6 +4975,46 @@
   $("joinContinue").addEventListener("click",()=>$("arrival").close());
   $("arrival").addEventListener("close",()=>$("resultScroll").focus?.({preventScroll:true}));
 
+  function defeatReport() {
+    const hits=state.recentHits;
+    if(!hits?.length)return "";
+    const last=hits[hits.length-1], totals=new Map();
+    let top=last.name;
+    for(const hit of hits){
+      totals.set(hit.name,(totals.get(hit.name)||0)+hit.loss);
+      if(totals.get(hit.name)>(totals.get(top)||0))top=hit.name;
+    }
+    const tactics={
+      shot:"看到蓝色瞄准线，横移一步避开妖弹，再靠近蓝血条射手。",
+      melee:state.sandFerry?"过桥前先清桥头，贴岸受围时沿桥面踏云脱身。":"别等小怪合围，朝空地踏云，再回头清掉追兵。",
+      boss:"首领抬手时向侧面拉开，别停在它脚下。",
+      elite:"金色血条的精英蓄力时，横向离开预警，等最后一段落下再回来。",
+      slam:"撼地落下前用踏云步挡住冲击，成功可反击。",
+      charge:"等冲锋路线锁定后向两侧踏云，别顺着冲锋方向跑。",
+      waterbolt:"迎着水弹间的空隙走，贴近首领时用踏云步穿过弹幕。",
+      whirlpool:"离开脚下的水圈，等涡流消散再折返。",
+      rakeCast:"飞耙出手后横移，别沿着红线后退。",
+      rakeSweep:"先贴近猪刚鬣，再向他身后踏云，避开正面横扫。",
+      windLanes:"移到两条风道之间，等风刃飞过去再追击。",
+      tornado:"两股龙卷会追人。沿场地外侧走，别绕回原位。",
+      sandPool:state.sandFerry?"沿桥撤出沙圈，看到青色箭头就顺着走，别急着折返。":"沙圈锁定后沿桥撤出，等涡池消散再折返。",
+      sleeve:"趁吸力还弱，向扇形侧面踏云，避开最后一击。",
+      roots:"地刺会依次冒出。垂直于地刺连线移动，别沿线跑。",
+      sandSweep:"横扫锁定后向沙悟净身后踏云，避开正面扇形。"
+    };
+    const advice=tactics[last.group] || (last.hint ? last.hint+"。" : "看准预警落下的时机，用踏云步避开伤害。");
+    const priorities=last.group==="melee"?["guard","power","health"]:last.group==="shot"?["stride","reach","health"]:["dash","stride","health"];
+    let training="";
+    for(const id of priorities){
+      const item=trainings.find(t=>t.id===id),level=trainingLevel(item);
+      if(level>=item.max)continue;
+      const cost=trainingCost(item,level);
+      if(cost<=meta.coins){training="可修行 · "+item.name+" Lv."+(level+1)+"（"+cost+" 金币）";break;}
+    }
+    return '<strong>致命一击 · '+last.name+'　−'+Math.round(last.damage)+'</strong>'+
+      (hits.length>1?'<span>最后 8 秒内受击 '+hits.length+' 次，'+top+' 造成的气血损失最多（'+Math.round(totals.get(top))+'）</span>':'')+
+      '<p>'+advice+'</p>'+(training?'<small>'+training+'</small>':'');
+  }
   function endRun(win) {
     if (!state || !state.running) return;
     clearMotion();
@@ -4832,7 +5035,11 @@
     $("resultStamp").textContent = win ? (state.chapter === 6 ? "化解误会" : "功德圆满") : "暂退一步";
     $("resultTitle").textContent = win ? (newer ? newer.ending : state.chapter === 3 ? "猪八戒，归队。" : state.chapter === 2 ? "白龙出水，加入取经。" : "孙悟空，归队。") : (newer ? newer.name : state.chapter === 3 ? "高老庄" : state.chapter === 2 ? "鹰愁涧" : "五行山") + "还没打穿。";
     $("resultCopy").textContent = win ? (newer ? newer.story : state.chapter === 3 ? "猪刚鬣收起九齿钉耙，拜入唐僧门下。猪八戒已解锁，可在首页选择助战护法。" : state.chapter === 2 ? "水府妖将败退，白龙现出真身，化作白龙马随唐僧西行。高老庄已开放。" : "唐僧揭下金字，悟空从山中一跃而出。悟空说：‘师父，您这拳脚比经文先到。’") : "别急着念经，先把气血和技能构筑再练一轮。";
-    if (!win && state.firstMountain) {
+    const report=win || state.practice ? "" : defeatReport();
+    $("defeatReport").innerHTML=report;
+    $("defeatReport").hidden=!report;
+    if (report) $("resultCopy").textContent="本局金币已保留。";
+    if (!report && !win && state.firstMountain) {
       if (state.time>=30 && state.flowers<2)
         $("resultCopy").textContent="下次追着金莲走，靠近就能收全场经验，每朵还加 15% 攻击。";
       else if (state.bossSpawned && !state.counters)

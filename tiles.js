@@ -409,14 +409,14 @@ function shorePaths(art,flooded,cover){
   }
   // A timed refuge must be on this bank, within direct walking distance.
   // Rotate around a blocked destination before shortening the walk.
-  function objective(q,p,avoid){
+  function objective(q,p,avoid,radius=16){
     field(p);
     const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy),a=Math.atan2(dy,dx);
     for(const scale of [1,.8,.6,.4]){
       for(const step of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6,-6,7,-7,8]){
         const angle=a+step*Math.PI/8;
         const x=p.x+d*scale*Math.cos(angle),y=p.y+d*scale*Math.sin(angle);
-        if(x<45||x>2155||y<85||y>1755||!dry(x,y,16))continue;
+        if(x<45||x>2155||y<85||y>1755||!dry(x,y,radius))continue;
         if(avoid && Math.hypot(x-avoid.x,y-avoid.y)<120)continue;
         const target={x,y};
         if(clear(p,target)&&reach(p,target)===1){q.x=x;q.y=y;return;}

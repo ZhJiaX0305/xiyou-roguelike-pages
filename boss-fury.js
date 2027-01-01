@@ -138,7 +138,7 @@ var BossFury = (function(){
           m.fired=true;
           if(!f.released){globalThis.TangAudio?.play("sweep");f.released=true;}
           // A staggered pattern can only hurt (or be countered) once.
-          if(!f.hit && inside(m,s.player) && !s.wall?.blocks(m.q,s.player)){f.hit=true;hurt(f.spec.damage,true);}
+          if(!f.hit && inside(m,s.player) && !s.wall?.blocks(m.q,s.player)){f.hit=true;hurt(f.spec.damage,true,false,false,f.spec);}
         }
         if(f.age>=f.end){
           f.owner.cast=null;run.active=null;s.hudNext=0;

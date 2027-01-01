@@ -109,7 +109,7 @@ var FourthVolume=(function(){
     function impact(mark,inside){
       if(mark.fired)return;
       mark.fired=true;
-      if(inside)hurt(fx.damage,true);
+      if(inside)hurt(fx.damage,true,false,false,fx);
       chime([147,98],.2,.032);
     }
     function charge(f,t){
