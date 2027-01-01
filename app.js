@@ -4706,6 +4706,8 @@
     const c=$("joinArt").getContext("2d");
     if(!c?.createRadialGradient)return;
     const active=()=>box.open && $("joinName").textContent===name;
+    // Keep the 320×194 stage in logical units, with two pixels per unit for the portrait.
+    c.setTransform(2,0,0,2,0,0);
     joinScene(c,ink);
     c.imageSmoothingEnabled=false;
     if(horse){
@@ -4713,13 +4715,21 @@
       card.width=132;card.height=78;
       DragonHorse.passPortrait(card,0,()=>active()&&c.drawImage(card,36,22,264,156));
     }else{
-      const data=BOSS_ATLAS_DATA["ally-"+key],f=data.frames[0],image=new Image();
-      image.onload=()=>{
-        if(!active())return;
-        const w=Math.round(137*f.w/f.h);
-        c.drawImage(image,f.x,f.y,f.w,f.h,160-Math.round(w/2),27,w,137);
-      };
-      image.src=data.src;
+      const data=BOSS_ATLAS_DATA["ally-"+key];
+      // Web sheets are full size. The mini tool packs the same poses separately
+      // before shrinking battle frames, so faces and weapons retain their detail.
+      function paint(src,f){
+        const image=new Image();
+        image.onload=()=>{
+          if(!active())return;
+          const w=Math.round(137*f.w/f.h);
+          c.drawImage(image,f.x,f.y,f.w,f.h,160-w/2,27,w,137);
+        };
+        if(src!==data.src)image.onerror=()=>{if(active())paint(data.src,data.frames[0])};
+        image.src=src;
+      }
+      if(data.portrait)paint(data.portrait.src,data.portrait);
+      else paint(data.src,data.frames[0]);
     }
   }
   $("joinContinue").addEventListener("click",()=>$("arrival").close());
